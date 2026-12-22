@@ -1,0 +1,53 @@
+name: Remaster episodes 01–13
+on:
+  push:
+    paths:
+      - '.github/workflows/remaster.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  remaster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        episode: [01_gim, 02_hangeul, 03_jikji, 04_shipbuilding, 05_passport, 06_buldak, 07_ondol, 08_k9, 09_archery, 10_airport, 11_hbm, 12_forest, 13_haenyeo]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+          python -m pip install pillow huggingface_hub
+          python -m pip install "git+https://github.com/supertone-oss-archive/supertonic-py.git@df0f9686dac7fbbde391b759e2ee5286a3737622"
+      - name: Download pinned Korean voice model
+        run: hf download supertone-oss-archive/supertonic-3 --revision aafc6e32416a594460b32413efc49d7fe4ce6d46 --local-dir assets
+      - name: Render narrated MP4
+        run: python render_batch_v2.py "${{ matrix.episode }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: "${{ matrix.episode }}-v2"
+          path: output/
+          retention-days: 7
+          if-no-files-found: error
+  bundle:
+    needs: remaster
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-v2'
+          path: remastered
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remastered-01-13
+          path: remastered/
+          retention-days: 7
+          if-no-files-found: error
