@@ -82,7 +82,7 @@ def photo(query,i):
     credits.append({"scene":i+1,"query":query,"type":"original graphic (no verified reusable photograph obtained)"})
     return out,"자체 제작 그래픽",False
 
-tts=TTS(model_dir="assets",auto_download=False);style=tts.get_voice_style("M1")
+tts=TTS(model_dir="assets",auto_download=False);style=tts.get_voice_style("F1")
 segments=[];total=0
 for i,(query,hero,spoken) in enumerate(beats):
     base,credit,is_photo=photo(query,i)
