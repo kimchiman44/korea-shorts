@@ -47,7 +47,7 @@ jobs:
           path: delivery/history.json
           key: history-v3-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: history-v3-
-      - name: Render and inspect verified sources
+      - name: Render and verify delivery
         run: |
           args=()
           if [[ "$REPEAT" == true ]]; then args+=(--repeat); fi

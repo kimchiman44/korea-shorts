@@ -151,8 +151,45 @@ def annotate(im,s,p,xy,c):
         for i,(label,v) in enumerate(rows):
             y=435+i*92
             txt(d,(85,y),label,40,stroke=2)
-            right=276+int(v/span*575*ease(p*2.25-i*.19))
+            right=276+int(v/span*391*ease(p*2.25-i*.19))
             d.rounded_rectangle((275,y-14,right,y+14),radius=10,fill=c)
+            if len(rows)==3:txt(d,(700,y),f"{v:g}억 $",36,c,stroke=2)
+        if len(rows)==3:txt(d,(85,739),"한국 김 수출액  ·  해양수산부",32,stroke=2)
+    elif fx=="heat":
+        modern=s.get("modern")
+        d.rounded_rectangle((81,483,898,905),radius=26,fill="#1c2027")
+        txt(d,(132,548),"온수 배관  ·  개념도" if modern else "전통 온돌  ·  단면 개념도",40)
+        for k in range(6):
+            x=122+k*120
+            d.rounded_rectangle((x,651,x+113,712),radius=6,fill="#aea396")
+        if modern:
+            for j in range(6):
+                x=178+j*120
+                d.ellipse((x-36,726,x+36,798),fill="#ec8146",outline="#ffe3a0",width=8)
+        else:
+            d.line([(117,802),(794,802),(794,624)],fill="#6a6768",width=16)
+            for j in range(13):
+                t=((p*2+j/13)%1)*800
+                x=117+min(t,676)
+                y=785-max(0,t-676)
+                d.ellipse((x-10,y-10,x+10,y+10),fill="#ffb44a")
+        for j in range(5):
+            x=191+j*145
+            off=int(18*math.sin(p*7+j))
+            d.line((x,650,x,603+off),fill=c,width=4)
+            d.polygon([(x-10,615+off),(x,599+off),(x+10,615+off)],fill=c)
+        txt(d,(132,854),"배관 속의 온수" if modern else "아궁이   →   방고래   →   굴뚝",37,c)
+    elif fx=="sales":
+        val=s["sales"]
+        d.rounded_rectangle((78,411,897,915),radius=30,fill="#111c21")
+        txt(d,(118,479),"불닭 브랜드 누적 판매  ·  삼양식품",36)
+        for j in range(10):
+            x=119+j*74
+            top=int(805-222*ease(p*3-j*.13)) if j<val else 805
+            d.rounded_rectangle((x,576,x+54,811),radius=6,fill="#344751")
+            if top<804:d.rounded_rectangle((x,top,x+54,811),radius=5,fill="#ff794f")
+        txt(d,(119,861),"한 칸  10억 봉",34)
+        txt(d,(852,861),f"{val*10}억 봉",45,c,anchor="rm")
     elif fx=='timeline':
         lab=s['accent']
         txt(d,(86,460),lab,fit(lab,122,760),c,w='Black',stroke=3)
@@ -172,7 +209,7 @@ def annotate(im,s,p,xy,c):
         r=int(245-73*ramp)
         for i,col in enumerate(["#145573","#dc4536","#ffc542","#ffe06b"]):
             rr=int(r*(1-i*.235));d.ellipse((482-rr,705-rr,482+rr,705+rr),fill=col,outline=DARK,width=3)
-        xx=700-170*ramp
+        xx=700-177*ramp
         d.line((xx,705,xx+180,500),width=10,fill=IVORY)
         d.ellipse((xx-9,696,xx+9,714),fill=DARK)
         txt(d,(480,1032),"판정 원리 재구성",32,IVORY,'mm',stroke=2)
@@ -186,4 +223,3 @@ def annotate(im,s,p,xy,c):
             d.rectangle((345,y-10,346+int(390*ease(p*2.3-i*.24)),y+10),fill=c)
             txt(d,(771,y),"188",40,c,stroke=2)
         txt(d,(86,718),"헨리 여권지수   2026. 7.",31,stroke=1)
-

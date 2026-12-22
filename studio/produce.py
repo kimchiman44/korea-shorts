@@ -54,6 +54,10 @@ def storyboard(ep,scenes,media):
         if slug=='05' and i==4:effect='country'
         if slug=='06' and i in (10,15):
             effect='bars';s['series']=[['약 5년',60],['약 6개월',6]]
+        if slug=='06' and i in (4,7,13):
+            effect='sales'; s['sales']={4:1,7:9,13:10}[i]
+        if slug=='07' and i in (4,7,9,14):
+            effect='heat'; s['modern']=i==14
         if slug=='09' and i in (1,10):effect='target'
         if slug=='11' and i in (0,9):effect='stack'
         label={'03':'직지  ·  복제 및 관련 자료', '04':'LNG 운반선 관련 자료', '09':'양궁  ·  관련 자료 화면',
@@ -75,9 +79,11 @@ def package(folder,ep,scenes,assets,facts,voice):
                 "지도 원본 Natural Earth · 퍼블릭 도메인 https://www.naturalearthdata.com/about/terms-of-use/"]
     licences={m['license']:m['license_url'] for m in assets}
     credits=[f"{m['title']} / {m['attribution']} / {m['license']} {m['page']}" for m in assets]
+    tracks=read(folder/"audio.json")["cleared_audio"]
+    sound=" / ".join(t["credit"] for t in tracks) or "내레이션 전용"
     desc="\n".join([title,"",*links,"","사진과 영상 · 세로 재구성, 확대, 색 보정, 발췌 및 자막 합성. 영상 원음 제외.",
         *credits,*[f'{k} {v}' for k,v in licences.items()],"",
-        f"AI로 합성한 한국어 내레이션 · Supertonic 3 {voice} | 자체 제작 음악 및 효과음",tags])
+        f"AI로 합성한 한국어 내레이션 · Supertonic 3 {voice} | {sound}",tags])
     require(len(desc.encode('utf8'))<=5000 and '<' not in desc and '>' not in desc,"Description exceeds YouTube limits")
     write(folder/"description.txt",desc);write(folder/"title.txt",title)
     write(folder/"upload.json",dict(**meta,description=desc))
@@ -85,7 +91,7 @@ def package(folder,ep,scenes,assets,facts,voice):
           voice=dict(provider="Supertonic 3",preset=voice,synthetic=True,license=MODEL+"/blob/"+REV+"/LICENSE"),
           fonts="Pretendard 1.3.9 · SIL OFL 1.1 https://github.com/orioncactus/pretendard",
           map=LAND if 'map' in [s['media'] for s in scenes] else None,
-          soundtrack="한국의 발견 제작 엔진의 자체 작곡·합성. 외부 음원 및 원본 영상 오디오 미사용."))
+          soundtrack=sound,additional_audio=tracks))
     write(folder/"storyboard.json",scenes)
 
 def research(ep):

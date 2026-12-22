@@ -1,19 +1,19 @@
 {
   "order": [
+    4743593,
+    65265401,
+    57874687,
+    57874687,
+    7405772,
     7405772,
     65265401,
-    204431707,
     7405772,
-    65265401,
-    7405772,
-    65265401,
-    7405772,
-    65265401,
+    57874687,
     7405772,
     3401310,
-    65265401,
+    4743593,
     204431707,
-    7405772,
+    57874687,
     65265401
   ],
   "assets": [
@@ -92,6 +92,44 @@
       "attribution_required": false,
       "checked": "2026-12-22T22:54:06+00:00",
       "role": "한국 온돌 · 자료 화면"
+    },
+    {
+      "id": 4743593,
+      "title": "Korea-Seoul-Namsangol-07.jpg",
+      "by": "taylorandayumi",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "attribution": "taylorandayumi",
+      "page": "https://commons.wikimedia.org/?curid=4743593",
+      "source": "https://www.flickr.com/photos/25921029@N05/2436712348",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/68/Korea-Seoul-Namsangol-07.jpg",
+      "width": 3264,
+      "height": 2448,
+      "duration": 0,
+      "sha1": "189deb64e13f3b90c798af68ca5bd2c088e53e39",
+      "edits": "세로 크롭, 색 보정, 카메라 이동, 그래픽·자막 합성. 영상은 발췌하고 원음 제거.",
+      "attribution_required": true,
+      "checked": "2026-12-22T23:34:32+00:00",
+      "role": "한국 온돌 · 관련 자료"
+    },
+    {
+      "id": 57874687,
+      "title": "Living room of a Hanok - panoramio.jpg",
+      "by": "Schölla Schwarz",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "Schölla Schwarz",
+      "page": "https://commons.wikimedia.org/?curid=57874687",
+      "source": "https://web.archive.org/web/20161102130915/http://www.panoramio.com/photo/110400126",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a7/Living_room_of_a_Hanok_-_panoramio.jpg",
+      "width": 4000,
+      "height": 3000,
+      "duration": 0,
+      "sha1": "36ce8ffae8c7e6dc94f5f324d4666f42b9816485",
+      "edits": "세로 크롭, 색 보정, 카메라 이동, 그래픽·자막 합성. 영상은 발췌하고 원음 제거.",
+      "attribution_required": true,
+      "checked": "2026-12-22T23:34:32+00:00",
+      "role": "한국 온돌 · 관련 자료"
     }
   ]
 }
