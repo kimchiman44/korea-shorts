@@ -43,7 +43,7 @@ for i,(url,_,_) in enumerate(sources):
     with Image.open(p) as im:
         ImageOps.fit(im.convert("RGB"),(1080,1920),method=Image.Resampling.LANCZOS).save(WORK/f"base{i}.jpg",quality=95)
 tts=TTS(model_dir="assets",auto_download=False)
-style=tts.get_voice_style("M1")
+style=tts.get_voice_style("F1")
 segments=[]; total=0
 for i,(photo,hero,spoken,detail,stat) in enumerate(beats):
     wav=WORK/f"{i}.wav"
