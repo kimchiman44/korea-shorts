@@ -1,0 +1,46 @@
+name: Korean TTS
+on:
+  push:
+    paths:
+      - '.github/workflows/tts.yml'
+      - 'narration.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install speech engine
+        run: |
+          python -m pip install huggingface_hub
+          python -m pip install "git+https://github.com/supertone-oss-archive/supertonic-py.git@df0f9686dac7fbbde391b759e2ee5286a3737622"
+      - name: Download pinned model
+        run: hf download supertone-oss-archive/supertonic-3 --revision aafc6e32416a594460b32413efc49d7fe4ce6d46 --local-dir assets
+      - name: Generate Korean narration
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          from supertonic import TTS
+          from pathlib import Path
+          import wave
+          text = Path("narration.txt").read_text(encoding="utf-8") if Path("narration.txt").exists() else "세계에서 가장 오래된 현존 금속활자 인쇄본은 고려의 직지입니다. 천삼백칠십칠 년 청주에서 인쇄됐습니다."
+          tts = TTS(model_dir="assets", auto_download=False)
+          style = tts.get_voice_style("M1")
+          audio, duration = tts.synthesize(text.strip(), voice_style=style, lang="ko", total_steps=8, speed=1.05)
+          tts.save_audio(audio, "output/narration.wav")
+          with wave.open("output/narration.wav") as f:
+              assert f.getnframes() > f.getframerate()
+              print("Audio seconds:", f.getnframes()/f.getframerate())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korean-narration
+          path: output/narration.wav
+          retention-days: 1
+          if-no-files-found: error
