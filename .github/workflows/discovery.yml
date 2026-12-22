@@ -1,0 +1,86 @@
+name: Korea Discovery Studio
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "자동, 14, 한국의 갯벌, 01,02 또는 전체"
+        required: true
+        default: "자동"
+        type: string
+      repeat:
+        description: "이력에 있는 주제도 재제작"
+        type: boolean
+        default: false
+      search_only:
+        description: "입력한 주제로 Commons 후보만 찾기 (영상 제작 안 함)"
+        type: boolean
+        default: false
+  push:
+    branches: [studio-v3]
+    paths: ['.github/workflows/discovery.yml']
+permissions:
+  contents: read
+concurrency:
+  group: korea-discovery-studio
+  cancel-in-progress: false
+jobs:
+  render:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    env:
+      PYTHONUTF8: '1'
+      PYTHONUNBUFFERED: '1'
+      TOPIC: ${{ inputs.topic || '14' }}
+      SEARCH_ONLY: ${{ inputs.search_only || false }}
+      REPEAT: ${{ inputs.repeat || github.event_name == 'push' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+          python -m pip install --no-cache-dir -r studio/requirements.txt
+          python -m unittest studio.tests -v
+      - uses: actions/cache/restore@v4
+        with:
+          path: delivery/history.json
+          key: history-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: history-v3-
+      - name: Render and verify delivery
+        run: |
+          if [[ "$SEARCH_ONLY" == true ]]; then
+            python -m studio.produce --discover="$TOPIC"
+            exit 0
+          fi
+          args=()
+          if [[ "$REPEAT" == true ]]; then args+=(--repeat); fi
+          python -m studio.produce "${args[@]}" -- "$TOPIC"
+      - uses: actions/upload-artifact@v4
+        if: success() && inputs.search_only
+        with:
+          name: commons-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: delivery/review.json
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('delivery/passed/**/film.mp4') != ''
+        with:
+          name: discovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: delivery/passed/
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 1
+      - uses: actions/cache/save@v4
+        if: always() && !inputs.search_only && hashFiles('delivery/history.json') != ''
+        with:
+          path: delivery/history.json
+          key: history-v3-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Summarize
+        if: always()
+        run: |
+          find delivery -type f -name QA.md -exec cat {} \; >> "$GITHUB_STEP_SUMMARY" || true

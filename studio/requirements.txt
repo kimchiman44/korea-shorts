@@ -1,0 +1,10 @@
+numpy==2.2.6
+scipy==1.15.3
+pillow==11.3.0
+opencv-python-headless==4.12.0.88
+onnxruntime==1.32.0
+soundfile==0.14.0
+requests==2.34.2
+beautifulsoup4==4.15.0
+huggingface-hub==2.8.0
+supertonic @ git+https://github.com/supertone-oss-archive/supertonic-py.git@df0f9686dac7fbbde391b759e2ee5286a3737622

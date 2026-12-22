@@ -1,0 +1,382 @@
+{
+  "01_gim": [
+    {
+      "name": "해양수산부 · 한국해양수산개발원 집계",
+      "url": "https://www.mof.go.kr/doc/ko/selectDoc.do?bbsSeq=11&docSeq=64833&menuSeq=972",
+      "terms": [
+        "김 수출액",
+        "7.9",
+        "10.0",
+        "11.3",
+        "마른김"
+      ],
+      "claim": "2023~2025년 김 수출액과 물김의 건조·가공 단계. 두 해 사이 차이는 11.3에서 7.9를 뺀 값에 근거.",
+      "checked": "2026-12-22T23:26:14+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "3610022473f5db347bc65576b20dd9d6a6de17a32815e3693a56a4f5ff008632"
+    }
+  ],
+  "02_hangeul": [
+    {
+      "name": "국립국어원 · 알고 싶은 한글",
+      "url": "https://www.korean.go.kr/hangeul/principle/002.html",
+      "terms": [
+        "아랫입술",
+        "목구멍",
+        "발음 기관"
+      ],
+      "claim": "다문 입술을 본뜬 ㅁ, 이를 본뜬 ㅅ, 목구멍을 본뜬 ㅇ과 가획 원리.",
+      "checked": "2026-12-22T23:26:35+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "1b1d801e75038741b3ecdf5d78a1d4d063ff662531f5d37cb6027595a2ffe1dc"
+    },
+    {
+      "name": "유네스코 · 훈민정음 해례본",
+      "url": "https://www.unesco.org/en/memory-world/hunminjeongum-manuscript",
+      "terms": [
+        "1446",
+        "Haerye",
+        "1997"
+      ],
+      "claim": "훈민정음의 1446년 반포와 해례본의 1997년 세계기록유산 등재.",
+      "checked": "2026-12-22T23:26:38+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "2c4edfc70fb2f40b768e11a12608ba642a8a406ff24dc5ac596c31bee141417f"
+    }
+  ],
+  "03_jikji": [
+    {
+      "name": "프랑스 국립도서관 · 직지",
+      "url": "https://www.bnf.fr/en/jikji-treasure-world-printing",
+      "terms": [
+        "1377",
+        "1378",
+        "Heungdeok",
+        "78 years",
+        "oldest known book",
+        "movable metal type"
+      ],
+      "claim": "현존 최고 금속활자본이라는 범위, 청주 흥덕사 인쇄, 금속활자본 하권과 이듬해 목판본, 구텐베르크 성서와의 연도 비교.",
+      "checked": "2026-12-22T23:26:58+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "0c66689aa8f6b3bf17f40f9dedb7801ab652f8faaf42ec5246b5cb04a42b4a26"
+    }
+  ],
+  "04_shipbuilding": [
+    {
+      "name": "국제해사기구 · 메탄의 액화",
+      "url": "https://futurefuels.imo.org/fuels/methane/",
+      "terms": [
+        "162",
+        "600",
+        "LNG"
+      ],
+      "claim": "천연가스를 약 영하 162도로 냉각해 액화하면 기체일 때에 비해 부피는 약 600분의 1. 1리터 병은 크기 비유.",
+      "checked": "2026-12-22T23:27:20+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "3f688dea0f5540d25ee97057745cc5cd6e9c5b7774067c6a7f1b3bd18f35ef9b"
+    },
+    {
+      "name": "한화오션 · 기업 소개",
+      "url": "https://www.hanwha.com/companies/hanwha-ocean.do",
+      "terms": [
+        "Geoje",
+        "2025",
+        "200th LNG carrier"
+      ],
+      "claim": "회사 발표에 따른 거제 조선소 및 2025년 누적 200번째 LNG 운반선 인도.",
+      "checked": "2026-12-22T23:27:22+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "651e9f681203a15ffbff6dfe0e5165c62879cdeb4cc3138647f918ce2499affe"
+    }
+  ],
+  "05_passport": [
+    {
+      "name": "헨리앤드파트너스 · 2026년 7월 여권지수",
+      "url": "https://www.henleyglobal.com/newsroom/press-releases/henley-passport-index-20th-anniversary",
+      "terms": [
+        "July 2026",
+        "South Korea",
+        "188"
+      ],
+      "claim": "2026년 7월 당시 한국·일본·아랍에미리트가 188점으로 공동 2위. 이후 순위 변동 가능.",
+      "checked": "2026-12-22T23:27:40+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "bbdb38f4cb9f25aad62b566f47f81c5e894871db49dbf0e8a6a4a911ba94314a"
+    },
+    {
+      "name": "헨리앤드파트너스 · 여권지수 산정법",
+      "url": "https://www.henleyglobal.com/passport-index/about",
+      "terms": [
+        "199",
+        "227",
+        "visa on arrival",
+        "electronic travel authority"
+      ],
+      "claim": "평가 단위는 목적지이며 도착비자, 전자여행허가 등도 포함. 개별 여행의 입국 가능 여부는 보장하지 않음.",
+      "checked": "2026-12-22T23:27:41+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "b9ecd52f3e4fe1d314fb47bfb21dd5473349476c0b3e4bf3b051beb60d40e1d7"
+    }
+  ],
+  "06_buldak": [
+    {
+      "name": "삼양식품 · 불닭 브랜드 공식 집계",
+      "url": "https://buldak.com/us/blog/buldak-10-billion-story/",
+      "terms": [
+        "2012",
+        "2017",
+        "2025",
+        "May 2026",
+        "six months"
+      ],
+      "claim": "2012년부터 국내외 누적 판매. 첫 10억 봉에 5년, 90억에서 100억까지 약 6개월. 브랜드 전체 자체 집계.",
+      "checked": "2026-12-22T23:28:02+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "28b432c96475cc23eb43d9a60aadccfdb31642496f3462864f51ccf5663fa4c4"
+    }
+  ],
+  "07_ondol": [
+    {
+      "name": "한국학중앙연구원 · 한국민족문화대백과사전 구들",
+      "url": "https://encykorea.aks.ac.kr/Article/E0005703",
+      "terms": [
+        "구들장",
+        "아궁이",
+        "방고래",
+        "굴뚝"
+      ],
+      "claim": "아궁이에서 방고래를 거쳐 구들장에 열이 전해지고 굴뚝을 통해 연기가 빠져나가는 원리.",
+      "checked": "2026-12-22T23:28:20+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "45dd452b88a7d4eb435d5adf219fb18fd9cf1013a24db5fb4321b1cf94aa150c"
+    },
+    {
+      "name": "코리아넷 · 한옥의 구조와 변화",
+      "url": "https://www.korea.net/NewsFocus/Culture/view?articleId=183347",
+      "terms": [
+        "water boiler",
+        "cooking and heating",
+        "apartments"
+      ],
+      "claim": "취사와 난방을 겸한 전통 온돌, 아파트의 온수 순환 방식.",
+      "checked": "2026-12-22T23:28:20+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "08d9b7d0009831a58f9de223aa3a174d7ae960bb5886dcb83f073e94573019b8"
+    },
+    {
+      "name": "코리아넷 · 온돌과 생활 문화",
+      "url": "https://www.korea.net/NewsFocus/Culture/view?articleId=156191",
+      "terms": [
+        "flat stones",
+        "sat on the floor",
+        "pipes"
+      ],
+      "claim": "돌을 이용하는 난방, 바닥에 앉는 생활 문화와 난방 배관.",
+      "checked": "2026-12-22T23:28:20+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "c42741524f4ddaf9e1082d8b1060dc701cc18a175acdd81af4c5d61de0ead5f1"
+    }
+  ],
+  "08_k9": [
+    {
+      "name": "한화 · 핀란드 추가 계약 발표",
+      "url": "https://www.hanwha.com/newsroom/news/press-releases/hanwha-aerospace-secures-follow-on-k9-howitzer-contract-with-finland.do",
+      "terms": [
+        "48 units",
+        "112 K9",
+        "2028",
+        "maintenance networks"
+      ],
+      "claim": "2017년 첫 확정 주문 48문 이후 추가 주문. 현지 정비망과 교육 체계, 2026년 4월 발표한 112문 추가 계약분은 2028년 인도 개시 예정.",
+      "checked": "2026-12-22T23:28:36+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "7b481f416d95ea4b4ce61df276de6d72e7635c27227c540d586b361c9955c20c"
+    }
+  ],
+  "09_archery": [
+    {
+      "name": "세계양궁연맹 · 파리 올림픽 여자 단체전",
+      "url": "https://www.worldarchery.sport/news/201745/korea-wins-10th-olympics-row",
+      "terms": [
+        "Seoul 1988",
+        "Paris 2024",
+        "shoot-off"
+      ],
+      "claim": "올림픽 여자 단체전 도입 이후 10회 연속 금메달. 준결승과 결승의 슛오프, 중국의 추격과 임시현의 10점 판정.",
+      "checked": "2026-12-22T23:28:56+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "29eedcf2d1b0932169bea3ea0a0ff46ee94f202a09e67440849d499aaed0069d"
+    }
+  ],
+  "10_airport": [
+    {
+      "name": "인천국제공항 · 코스 안내",
+      "url": "https://www.airport.kr/ap_ko/944/subview.do",
+      "terms": [
+        "신포시장",
+        "닭강정",
+        "인사동"
+      ],
+      "claim": "인천공항 왕복 신포시장 3시간 코스와 경복궁·인사동 5시간 코스 예시. 화요일 궁궐 대체, 일정 및 비용 변동 가능.",
+      "checked": "2026-12-22T23:29:14+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "b1b5a6dea176a5a8ff0ebd51cb13ec3ad605c8600cd5ed8186b93d726fdfce29"
+    },
+    {
+      "name": "인천국제공항 · 환승투어 안내",
+      "url": "https://www.airport.kr/ap_ko/943/subview.do",
+      "terms": [
+        "24시간",
+        "여권",
+        "탑승권"
+      ],
+      "claim": "환승 체류가 24시간 이하인 여객 대상. 입국 요건, 여권과 양쪽 탑승권, 좌석 및 등록 시간은 별도 확인.",
+      "checked": "2026-12-22T23:29:15+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "a2df1583a4c7beef0fff84693521c672627207597568f2211a5f72c9e4ba29c8"
+    }
+  ],
+  "11_hbm": [
+    {
+      "name": "SK하이닉스 · HBM3E 12단 양산 발표",
+      "url": "https://news.skhynix.com/en/sk-hynix-begins-volume-production-of-the-world-first-12-layer-hbm3e/",
+      "terms": [
+        "12-layer",
+        "40%",
+        "36GB"
+      ],
+      "claim": "2024년 9월 발표한 HBM3E 8단과 12단 비교. 개별 D램 두께 40% 감소, 적층 두께 유지, 용량 24→36GB. 수직 전극 연결과 휨 제어.",
+      "checked": "2026-12-22T23:29:33+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "f390f7be4adfe9c95f7735db4a02aa80def84a831375b56be48fbcb1ea7af5ec"
+    },
+    {
+      "name": "SK하이닉스 뉴스룸 · 라자 코두리 기고",
+      "url": "https://news.skhynix.com/en/ai-ecosystem-series-ep4/",
+      "terms": [
+        "HBM",
+        "DRAM",
+        "bandwidth"
+      ],
+      "claim": "AI 데이터 공급 병목과 고대역폭 메모리의 수직 적층·연결 원리.",
+      "checked": "2026-12-22T23:29:34+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "1eb25db47715650748551f6d197b008e8d4e673ccec530c86d5f37f094dd99fc"
+    }
+  ],
+  "12_forest": [
+    {
+      "name": "유엔식량농업기구 · 한국의 마을 공동 조림 사례",
+      "url": "https://www.fao.org/4/x5861e/x5861e08.htm",
+      "terms": [
+        "1973 and 1978",
+        "million hectares",
+        "mushrooms"
+      ],
+      "claim": "5.1.4절. 1973~1978년 마을 산림조직의 조림 면적 100만 ha 초과. 버섯 등에서 얻은 소득 증가, 연합회의 판로 지원, 정부의 저리 대출.",
+      "checked": "2026-12-22T23:29:54+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "d10c9de665bb8c000f22012a9978c8bef1b3819fb41d8a3d2a3bdaaaad4a1964"
+    },
+    {
+      "name": "유엔식량농업기구 · 한국 산림 실태 연구",
+      "url": "https://www.fao.org/4/W5547E/W5547E02.htm",
+      "terms": [
+        "1995",
+        "1960",
+        "reforestation"
+      ],
+      "claim": "2.1절 표 3. 1960년대 산림 훼손과 이후의 대규모 조림, 1995년까지 산림의 임목축적 증가.",
+      "checked": "2026-12-22T23:29:55+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "2811eec394a07934835313257804781bcc55336eb506b816a62297525ba29626"
+    }
+  ],
+  "13_haenyeo": [
+    {
+      "name": "한국학중앙연구원 · 한국민족문화대백과사전 〈해녀〉",
+      "url": "https://encykorea.aks.ac.kr/Article/E0062484",
+      "terms": [
+        "숨비소리",
+        "테왁",
+        "전복"
+      ],
+      "claim": "산소공급 장치 없이 하는 채취, 수면에서의 숨비소리와 테왁·망사리의 구조와 용도.",
+      "checked": "2026-12-22T23:30:14+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "b0ad6bbd4a9166df858b5ce8f026c6099d82586535b32104ed8c80f67ba98363"
+    },
+    {
+      "name": "한국학중앙연구원 · 한국민족문화대백과사전 〈해녀놀이〉",
+      "url": "https://encykorea.aks.ac.kr/Article/E0076154",
+      "terms": [
+        "해녀 공동체",
+        "2016년",
+        "유네스코"
+      ],
+      "claim": "바다 어장을 함께 관리하는 해녀 공동체와 2016년 제주해녀문화 인류무형문화유산 등재.",
+      "checked": "2026-12-22T23:30:14+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "756f884946657668e8744ae8667eb1dfc6a806df7a3420d5e06d37d7d415fc97"
+    }
+  ],
+  "14_getbol": [
+    {
+      "name": "해양수산부 · 5월의 해양생물",
+      "url": "https://www.mof.go.kr/iframe/doc/ko/selectDoc.do?bbsSeq=10&docSeq=50947&menuSeq=971",
+      "terms": [
+        "알락꼬리마도요",
+        "약 3배",
+        "작은 게",
+        "봄과 가을"
+      ],
+      "claim": "알락꼬리마도요의 부리 길이와 생김새, 먹이, 한국 서·남해안 관찰 시기.",
+      "checked": "2026-12-22T23:25:58+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "72e3a8b30df3856859b6ee0a4e2b5285de6ecb15df339fe7fd72203233ea1e52"
+    },
+    {
+      "name": "유네스코 세계유산센터 · 한국의 갯벌",
+      "url": "https://whc.unesco.org/en/list/1591/",
+      "terms": [
+        "Far Eastern Curlew",
+        "2,454",
+        "216 bird species",
+        "24 globally threatened",
+        "Siberia",
+        "Australasia",
+        "feeding",
+        "2026"
+      ],
+      "claim": "세계유산 구성 구역의 철새 기착지 역할, 조류 216종과 그중 세계적 멸종위기종 24종, 동아시아·대양주 이동 경로. 특정 새의 GPS 경로가 아님.",
+      "checked": "2026-12-22T23:25:59+00:00",
+      "missing": [],
+      "status": "matched",
+      "body_sha256": "9bb8122bae43e38ea4b82b79025a9e9e58ab2274b9ce100c1b0df07f257fa358"
+    }
+  ]
+}
