@@ -1,0 +1,273 @@
+[
+  {
+    "id": "01_gim",
+    "topic": "한국 김 수출",
+    "style": "industry",
+    "title": "김 수출이 2년 만에 얼마나 늘었을까? 한 장에 담긴 숫자",
+    "cover": ["한국 김 수출","11억 달러 돌파"],
+    "tags": ["김수출","조미김","수산업"],
+    "sources": [
+      {"name":"해양수산부 · 한국해양수산개발원 집계","url":"https://www.mof.go.kr/doc/ko/selectDoc.do?bbsSeq=11&docSeq=64833&menuSeq=972","terms":["김 수출액","7.9","10.0","11.3","마른김"],"claim":"2023~2025년 김 수출액과 물김의 건조·가공 단계. 두 해 사이 차이는 11.3에서 7.9를 뺀 값에 근거."}
+    ],
+    "files": [
+      "Korean seaweed Gim.jpg",
+      "Gim-garu.jpg",
+      "Seaweed Farms in South Korea.jpg",
+      "生돌김.jpg",
+      "Korean laver-Gim-01.jpg",
+      "Korean kim (seaweed) in a shop.jpg",
+      "Korean seaweed Gim (2).jpg",
+      "Korean cuisine-Packed gim.jpg",
+      "Gimbap 3.jpg"
+    ],
+    "beats": [
+      ["이 반찬 수출이 10억 달러요?","이 반찬 수출이 십억 달러요?","Korean seaweed Gim","10억 달러",0],
+      ["밥에 싸 먹는 김 이야기예요.","밥에 싸 먹는 김 이야기예요.","Korean Gim rice seaweed","김",0],
+      ["한국이 한 해 동안 수출한 김,","한국이 한 해 동안 수출한 김,","Korean dried seaweed food","한 해",0],
+      ["그 금액을 짐작해 보세요.","그 금액을 짐작해 보세요.","Korean laver market","금액",0],
+      ["2023년엔 약 7억 9천만 달러.","이천이십삼 년엔 약 칠억 구천만 달러.","Korean laver Gim","7억 9천만",0],
+      ["바로 다음 해에 10억 달러,","바로 다음 해에 십억 달러,","Korean packed gim","10억 달러",0],
+      ["2025년엔 어디까지 갔을까요?","이천이십오 년엔 어디까지 갔을까요?","Gim Korean cuisine","2025년",0],
+      ["약 11억 3천만 달러입니다.","약 십일억 삼천만 달러입니다.","Korean seaweed sheets","11억 3천만",0],
+      ["2년 새 늘어난 금액만 해도,","이 년 새 늘어난 금액만 해도,","Korean gim seaweed food","늘어난",0],
+      ["약 3억 4천만 달러예요.","약 삼억 사천만 달러예요.","Korean gim snack","3억 4천만",0],
+      ["바다에서 건진 물김을 말리면,","바다에서 건진 물김을 말리면,","Seaweed farms South Korea","물김",0],
+      ["얇은 마른김이 만들어지고요.","얇은 마른김이 만들어지고요.","Gim Korean dried seaweed sheets","마른김",0],
+      ["여기에 양념을 더하면 조미김이죠.","여기에 양념을 더하면 조미김이죠.","Korean seasoned gim seaweed","조미김",0],
+      ["오늘 밥상에 오른 이 한 장,","오늘 밥상에 오른 이 한 장,","Korean Gim meal","한 장",0],
+      ["다시 보니 좀 달라 보이지 않나요?","다시 보니 좀 달라 보이지 않나요?","Korean Gimbap seaweed","",0]
+    ]
+  },
+  {
+    "id": "02_hangeul",
+    "topic": "한글",
+    "style": "history",
+    "title": "마, 바, 파를 소리 내 보면 보이는 한글의 설계",
+    "cover": ["입술로 읽는","ㅁ ㅂ ㅍ"],
+    "tags": ["한글","훈민정음","세종"],
+    "sources": [
+      {"name":"국립국어원 · 알고 싶은 한글","url":"https://www.korean.go.kr/hangeul/principle/002.html","terms":["아랫입술","목구멍","발음 기관"],"claim":"다문 입술을 본뜬 ㅁ, 이를 본뜬 ㅅ, 목구멍을 본뜬 ㅇ과 가획 원리."},
+      {"name":"유네스코 · 훈민정음 해례본","url":"https://www.unesco.org/en/memory-world/hunminjeongum-manuscript","terms":["1446","Haerye","1997"],"claim":"훈민정음의 1446년 반포와 해례본의 1997년 세계기록유산 등재."}
+    ],
+    "files": [
+      "Hunminjeongeum Haerye 01 (front cover).jpg",
+      "Hunminjeongeum Haerye 02.jpg",
+      "Hunminjeongeum Haerye 03.jpg",
+      "Hunminjeongeum Haerye 04.jpg",
+      "Hunminjeongeum Haerye 05.jpg",
+      "Hunminjeongeum Haerye 07.jpg",
+      "Hunminjeongeum Haerye 09.jpg",
+      "Hunminjeongeum Haerye 15.jpg",
+      "Korean calligraphy-Hangul-01.jpg"
+    ],
+    "beats": [
+      ["마, 바, 파. 한번 따라 해 보세요.","마, 바, 파. 한번 따라 해 보세요.","Hangul calligraphy","마, 바, 파",0],
+      ["셋 다 어디가 먼저 닫히죠?","셋 다 어디가 먼저 닫히죠?","Hangul alphabet Korean","어디",0],
+      ["바로 윗입술과 아랫입술이에요.","바로 윗입술과 아랫입술이에요.","Hangul Korean letters","입술",0],
+      ["신기한 건 글자 모양입니다.","신기한 건 글자 모양입니다.","Hunminjeongeum Haerye","글자 모양",0],
+      ["네모난 ㅁ부터 볼까요?","네모난 미음부터 볼까요?","Hunminjeongeum manuscript","ㅁ",0],
+      ["두 입술을 다문 모습을 땄어요.","두 입술을 다문 모습을 땄어요.","Hunminjeongeum Haerye manuscript","입술",0],
+      ["여기에 획을 더해 만든 ㅂ,","여기에 획을 더해 만든 비읍,","Hunminjeongeum Haerye 03","ㅂ",0],
+      ["다시 획을 더하면 ㅍ이 되죠.","다시 획을 더하면 피읖이 되죠.","Hunminjeongeum Haerye 05","ㅍ",0],
+      ["소리 내는 자리가 같으면,","소리 내는 자리가 같으면,","Korean Hangul letters","자리",0],
+      ["글자 모양도 닮게 한 거예요.","글자 모양도 닮게 한 거예요.","Hunminjeongeum Haerye 07","닮게",0],
+      ["그럼 뾰족한 ㅅ은 뭘까요?","그럼 뾰족한 시옷은 뭘까요?","Korean consonant Hangul","ㅅ",0],
+      ["치아 모양을 본떴습니다.","치아 모양을 본떴습니다.","Hunminjeongeum Haerye 09","치아",0],
+      ["1446년에 나온 훈민정음 해례본,","천사백사십육 년에 나온 훈민정음 해례본,","Hunminjeongeum Haerye cover","1446년",1],
+      ["그 안에 담긴 원리입니다.","그 안에 담긴 원리입니다.","Hunminjeongeum Haerye book","원리",1],
+      ["마, 바, 파. 이젠 눈에도 보이죠?","마, 바, 파. 이젠 눈에도 보이죠?","Korean Hangul calligraphy","마, 바, 파",0]
+    ]
+  },
+  {
+    "id": "03_jikji",
+    "topic": "직지",
+    "style": "history",
+    "title": "한국과 프랑스에 남은 두 직지, 1년 차이가 중요한 이유",
+    "cover": ["두 판본의 직지","1년의 차이"],
+    "tags": ["직지","고려","금속활자"],
+    "sources": [
+      {"name":"프랑스 국립도서관 · 직지","url":"https://www.bnf.fr/en/jikji-treasure-world-printing","terms":["1377","1378","Heungdeok","78 years","oldest known book","movable metal type"],"claim":"현존 최고 금속활자본이라는 범위, 청주 흥덕사 인쇄, 금속활자본 하권과 이듬해 목판본, 구텐베르크 성서와의 연도 비교."}
+    ],
+    "files": [
+      "Jikji.jpg",
+      "Jikji pages.jpg",
+      "Heungdeoksa 01.JPG",
+      "Heungdeoksa 02.JPG",
+      "Jikji movable type (replica), 1377 - Korean Culture Museum, Incheon Airport, Seoul, South Korea - DSC00787.JPG",
+      "Jikji movable type (replica impression), 1377 - Korean Culture Museum, Incheon Airport, Seoul, South Korea - DSC00789.JPG",
+      "Replica metal print plate of Jikji Shimche Yojeol.jpg"
+    ],
+    "beats": [
+      ["직지가 한국에도 있다고요?","직지가 한국에도 있다고요?","Jikji pages","한국",0],
+      ["프랑스 국립도서관에 있는 건","프랑스 국립도서관에 있는 건","Jikji France library","프랑스",0],
+      ["금속활자로 찍은 직지 하권이에요.","금속활자로 찍은 직지 하권이에요.","Jikji movable type","하권",0],
+      ["한국에도 직지가 있습니다.","한국에도 직지가 있습니다.","Cheongju Jikji","한국",0],
+      ["두 판본의 차이는 단 1년.","두 판본의 차이는 단 일 년.","Jikji book","1년",0],
+      ["1377년, 고려의 청주 흥덕사.","천삼백칠십칠 년, 고려의 청주 흥덕사.","Heungdeoksa Cheongju","1377년",0],
+      ["여기선 금속으로 글자를 하나씩 만들어","여기선 금속으로 글자를 하나씩 만들어","Jikji movable type replica","금속",0],
+      ["조합한 다음 책을 찍었어요.","조합한 다음 책을 찍었어요.","Korean movable metal type Jikji","조합",0],
+      ["이듬해인 1378년에는,","이듬해인 천삼백칠십팔 년에는,","Jikji book Korea","1378년",0],
+      ["같은 내용을 목판으로 찍었죠.","같은 내용을 목판으로 찍었죠.","Jikji woodblock","목판",0],
+      ["한국에 남은 게 이 목판본이에요.","한국에 남은 게 이 목판본이에요.","Jikji woodblock Korea","목판본",0],
+      ["그럼 1년 앞선 금속활자본은요?","그럼 일 년 앞선 금속활자본은요?","Jikji impression","금속활자본",0],
+      ["구텐베르크 성서보다 약 78년 전,","구텐베르크 성서보다 약 칠십팔 년 전,","Gutenberg Bible Mainz","78년",0],
+      ["지금까지 남은 금속활자본 가운데","지금까지 남은 금속활자본 가운데","Jikji 1377","남은",0],
+      ["가장 오래된 책이 바로 직지입니다.","가장 오래된 책이 바로 직지입니다.","Jikji pages","직지",0]
+    ]
+  },
+  {
+    "id": "04_shipbuilding",
+    "topic": "한국 조선업",
+    "style": "industry",
+    "title": "천연가스 600리터를 한 병에? 거제에서 만든 LNG 운반선",
+    "cover": ["600리터가","한 병에?"],
+    "tags": ["조선업","LNG운반선","거제"],
+    "sources": [
+      {"name":"국제해사기구 · 메탄의 액화","url":"https://futurefuels.imo.org/fuels/methane/","terms":["162","600","LNG"],"claim":"천연가스를 약 영하 162도로 냉각해 액화하면 기체일 때에 비해 부피는 약 600분의 1. 1리터 병은 크기 비유."},
+      {"name":"한화오션 · 기업 소개","url":"https://www.hanwha.com/companies/hanwha-ocean.do","terms":["Geoje","2025","200th LNG carrier"],"claim":"회사 발표에 따른 거제 조선소 및 2025년 누적 200번째 LNG 운반선 인도."}
+    ],
+    "files": [
+      "LNG Carrier DSME.jpg",
+      "LNG carrier in Boston Harbor.jpg",
+      "Lijmiliya LNG carrier QatarGas.jpg",
+      "QatarGas II.jpg",
+      "Mt21-112 Fluessiggastanker.jpg",
+      "CATALUNYA SPIRIT LNG Tanker in Boston Inner Harbor View From Fan Pier.jpg"
+    ],
+    "beats": [
+      ["600리터가 1리터로요?","육백 리터가 일 리터로요?","LNG tanker","1리터",0],
+      ["물병 하나만 한 부피로 줄어드는 건","물병 하나만 한 부피로 줄어드는 건","LNG carrier natural gas","부피",0],
+      ["바로 기체 상태의 천연가스예요.","바로 기체 상태의 천연가스예요.","LNG tanker ship","천연가스",0],
+      ["비결은 온도에 있습니다.","비결은 온도에 있습니다.","LNG carrier cargo tanks","온도",0],
+      ["영하 162도쯤까지 식히면,","영하 백육십이 도쯤까지 식히면,","LNG carrier insulation","영하 162도",0],
+      ["기체가 액체로 바뀝니다.","기체가 액체로 바뀝니다.","LNG tank carrier","액체",0],
+      ["부피는 약 600분의 1.","부피는 약 육백 분의 일이죠.","LNG ship tanks","600분의 1",0],
+      ["이게 바로 액화천연가스,","이게 바로 액화천연가스,","LNG tanker at sea","액화천연가스",0],
+      ["우리가 말하는 LNG입니다.","우리가 말하는 엘엔지입니다.","LNG gas ship","LNG",0],
+      ["이 차가운 화물을 나르는 배를","이 차가운 화물을 나르는 배를","LNG carrier ship","화물",1],
+      ["한국 거제에서도 만듭니다.","한국 거제에서도 만듭니다.","Geoje Okpo shipyard","거제",1],
+      ["한화오션은 2025년에","한화오션은 이천이십오 년에,","DSME Geoje shipyard","한화오션",1],
+      ["거제의 한 조선소에서만","거제의 한 조선소에서만,","Okpo shipyard Korea","한 조선소",1],
+      ["누적 200번째 LNG 운반선을","누적 이백 번째 엘엔지 운반선을,","LNG carrier DSME","200번째",1],
+      ["인도했다고 밝혔습니다.","인도했다고 밝혔습니다.","LNG tanker ocean","인도",1]
+    ]
+  },
+  {
+    "id": "05_passport",
+    "topic": "대한민국 여권",
+    "style": "culture",
+    "title": "2026년 7월 한국 여권 188점, 188개국에 그냥 들어갈 수 있다는 뜻일까?",
+    "cover": ["7월 여권지수","188점의 뜻"],
+    "tags": ["대한민국여권","여권지수","여행상식"],
+    "sources": [
+      {"name":"헨리앤드파트너스 · 2026년 7월 여권지수","url":"https://www.henleyglobal.com/newsroom/press-releases/henley-passport-index-20th-anniversary","terms":["July 2026","South Korea","188"],"claim":"2026년 7월 당시 한국·일본·아랍에미리트가 188점으로 공동 2위. 이후 순위 변동 가능."},
+      {"name":"헨리앤드파트너스 · 여권지수 산정법","url":"https://www.henleyglobal.com/passport-index/about","terms":["199","227","visa on arrival","electronic travel authority"],"claim":"평가 단위는 목적지이며 도착비자, 전자여행허가 등도 포함. 개별 여행의 입국 가능 여부는 보장하지 않음."}
+    ],
+    "files": [
+      "Republic of Korea Passport.png",
+      "Passport of South Korea.jpg",
+      "인천공항T2 출발안내판 2024.jpg",
+      "202403 Aerial View of Incheon International Airport.jpg",
+      "Incheon airport gate.jpg",
+      "ICN T2 Departure.jpg",
+      "Incheon International Airport departures.jpg",
+      "Incheon airport departure gate access.jpg",
+      "인천공항T1 입출국안내판 2024.jpg"
+    ],
+    "beats": [
+      ["한국 여권이 188점?","한국 여권이 백팔십팔 점이라고요?","Republic of Korea Passport","188점",0],
+      ["188개 나라에 그냥 가도 될까요?","백팔십팔 개 나라에 그냥 가도 될까요?","Incheon Airport departures","188개",0],
+      ["2026년 7월 헨리 여권지수에서","이천이십육 년 칠월 헨리 여권지수에서,","Korean passport","2026년 7월",0],
+      ["한국은 일본, 아랍에미리트와","한국은 일본, 아랍에미리트와","Incheon airport terminal","한국",0],
+      ["나란히 공동 2위였습니다.","나란히 공동 이 위였습니다.","Incheon airport aircraft","공동 2위",0],
+      ["그런데 이 점수의 단위는요,","그런데 이 점수의 단위는요,","Korea passport cover","단위",1],
+      ["나라가 아니라 여행 목적지예요.","나라가 아니라 여행 목적지예요.","Incheon airport departure board","목적지",1],
+      ["227곳을 조사해서,","이백이십칠 곳을 조사해서,","ICN departure board","227곳",1],
+      ["비자가 필요 없으면 1점.","비자가 필요 없으면 일 점.","Incheon Airport gate","1점",1],
+      ["도착해서 비자를 받는 경우도,","도착해서 비자를 받는 경우도,","Incheon International Airport departures","도착",1],
+      ["전자여행허가가 필요한 곳도,","전자여행허가가 필요한 곳도,","Incheon Airport Terminal 2","전자여행허가",1],
+      ["똑같이 1점으로 쳐 줍니다.","똑같이 일 점으로 쳐 줍니다.","Incheon airport","1점",1],
+      ["그래서 여권 순위가 높아도,","그래서 여권 순위가 높아도,","South Korean passport cover","순위",1],
+      ["떠나기 전, 내 목적지의 입국 조건은","떠나기 전, 내 목적지의 입국 조건은","Incheon airport plane","입국 조건",1],
+      ["따로 확인해야 하는 겁니다.","따로 확인해야 하는 겁니다.","Incheon airport runway","확인",1]
+    ]
+  },
+  {
+    "id": "06_buldak",
+    "topic": "불닭볶음면",
+    "style": "industry",
+    "title": "같은 10억 봉인데 5년에서 반년으로, 불닭의 시계가 빨라졌다",
+    "cover": ["같은 10억 봉","5년에서 반년"],
+    "tags": ["불닭볶음면","라면","식품수출"],
+    "sources": [
+      {"name":"삼양식품 · 불닭 브랜드 공식 집계","url":"https://buldak.com/us/blog/buldak-10-billion-story/","terms":["2012","2017","2025","May 2026","six months"],"claim":"2012년부터 국내외 누적 판매. 첫 10억 봉에 5년, 90억에서 100억까지 약 6개월. 브랜드 전체 자체 집계."}
+    ],
+    "files": [
+      "Buldak Ramen 20210114 004.jpg",
+      "Buldak Ramen 20210114 003.jpg",
+      "Buldak Ramen 20210114 002.jpg",
+      "Buldak Ramen Carbonara1.jpg",
+      "Buldak Ramen Scrambled Eggs2.jpg",
+      "Buldak Ramen casserole1.jpg"
+    ],
+    "beats": [
+      ["같은 10억 봉인데 이렇게 달라요?","같은 십억 봉인데 이렇게 달라요?","Buldak Ramen","10억 봉",0],
+      ["삼양식품이 공개한 불닭의","삼양식품이 공개한 불닭의","Buldak Ramen Samyang","불닭",0],
+      ["누적 판매 기록을 볼게요.","누적 판매 기록을 볼게요.","Buldak Ramen 20210114","누적 판매",0],
+      ["불닭볶음면이 나온 2012년.","불닭볶음면이 나온 이천십이 년.","Buldak Ramen noodles","2012년",0],
+      ["처음 10억 봉을 넘기기까지","처음 십억 봉을 넘기기까지,","Buldak Ramen 20210114 003","10억 봉",0],
+      ["꼬박 5년이 걸렸습니다.","꼬박 오 년이 걸렸습니다.","Buldak Ramen 20210114 004","5년",0],
+      ["그런데 2025년에는,","그런데 이천이십오 년에는,","Buldak Ramen Carbonara","2025년",0],
+      ["누적 90억 봉을 찍었어요.","누적 구십억 봉을 찍었어요.","Buldak Ramen noodles","90억 봉",0],
+      ["여기서 다시 10억 봉을 더 파는 데","여기서 다시 십억 봉을 더 파는 데,","Buldak Ramen Samyang noodles","10억 봉",0],
+      ["몇 년이나 더 걸렸을까요?","몇 년이나 더 걸렸을까요?","Buldak Ramen dish","몇 년",0],
+      ["이번엔 약 반년이었습니다.","이번엔 약 반년이었습니다.","Buldak Ramen 20210114 002","반년",0],
+      ["2026년 5월 말까지,","이천이십육 년 오월 말까지,","Buldak Ramen Carbonara noodles","2026년 5월",0],
+      ["국내외에서 팔린 불닭 브랜드가","국내외에서 팔린 불닭 브랜드가","Buldak Ramen Scrambled Eggs","불닭 브랜드",0],
+      ["모두 합쳐 100억 봉을 넘었죠.","모두 합쳐 백억 봉을 넘었죠.","Buldak Ramen casserole","100억 봉",0],
+      ["첫 10억 봉과 마지막 10억 봉,","첫 십억 봉과 마지막 십억 봉,","Samyang Buldak Ramen","10억 봉",0],
+      ["걸린 시간은 약 10분의 1이에요.","걸린 시간은 약 십 분의 일이에요.","Buldak noodles ramen","10분의 1",0]
+    ]
+  },
+  {
+    "id": "07_ondol",
+    "topic": "한국 온돌",
+    "style": "culture",
+    "title": "부엌에서 밥을 지으면 방이 따뜻해진 이유, 온돌의 숨은 길",
+    "cover": ["밥을 짓는데","방이 따뜻해?"],
+    "tags": ["온돌","구들","한옥"],
+    "sources": [
+      {"name":"한국학중앙연구원 · 한국민족문화대백과사전 구들","url":"https://encykorea.aks.ac.kr/Article/E0005703","terms":["구들장","아궁이","방고래","굴뚝"],"claim":"아궁이에서 방고래를 거쳐 구들장에 열이 전해지고 굴뚝을 통해 연기가 빠져나가는 원리."},
+      {"name":"코리아넷 · 한옥의 구조와 변화","url":"https://www.korea.net/NewsFocus/Culture/view?articleId=183347","terms":["water boiler","cooking and heating","apartments"],"claim":"취사와 난방을 겸한 전통 온돌, 아파트의 온수 순환 방식."},
+      {"name":"코리아넷 · 온돌과 생활 문화","url":"https://www.korea.net/NewsFocus/Culture/view?articleId=156191","terms":["flat stones","sat on the floor","pipes"],"claim":"돌을 이용하는 난방, 바닥에 앉는 생활 문화와 난방 배관."}
+    ],
+    "files": [
+      "아궁이와 가마솥.jpg",
+      "Korea-Andong-Dosan Seowon-Kitchen-01.jpg",
+      "Hanok kitchen.jpg",
+      "Agungi door 1.jpg",
+      "Ondol.JPG",
+      "Korea-Seoul-Namsangol-03.jpg",
+      "Ondol Chimneys in the Amisan Garden of Gyeongbokgung IMG 2062.jpg",
+      "Korea-Gyeongbokgung-Amisan-01.jpg",
+      "Ondol Chimneys behind the Winter Office of Gyeongbokgung IMG 2061.jpg"
+    ],
+    "beats": [
+      ["밥을 짓는데 방이 따뜻해져요.","밥을 짓는데 방이 따뜻해져요.","Korean kitchen agungi","따뜻해져요",1],
+      ["불을 피운 곳은 부엌인데,","불을 피운 곳은 부엌인데,","Agungi Hanok kitchen","부엌",1],
+      ["어떻게 옆방까지 데울까요?","어떻게 옆방까지 데울까요?","Hanok ondol room","옆방",0],
+      ["옛 한옥의 바닥을 들춰 보면","옛 한옥의 바닥을 들춰 보면","Korea Ondol","바닥",0],
+      ["길쭉한 통로가 보입니다.","길쭉한 통로가 보입니다.","Ondol floor Korea","통로",0],
+      ["이 길을 방고래라고 불러요.","이 길을 방고래라고 불러요.","Ondol heating traditional Korea","방고래",0],
+      ["아궁이에서 솥을 달군 불길이","아궁이에서 솥을 달군 불길이","Agungi Korean fireplace","아궁이",0],
+      ["이 통로를 따라 지나가면,","이 통로를 따라 지나가면,","Korea ondol heating","통로",0],
+      ["위를 덮은 넓적한 돌, 구들장이","위를 덮은 넓적한 돌, 구들장이","Ondol stones Korea","구들장",0],
+      ["열을 받아 방바닥을 데우죠.","열을 받아 방바닥을 데우죠.","Korea Ondol floor","열",0],
+      ["연기는 굴뚝으로 빠져나가고요.","연기는 굴뚝으로 빠져나가고요.","Gyeongbokgung Ondol chimney","굴뚝",0],
+      ["불 한 번으로 밥도 짓고 방도 데운,","불 한 번으로 밥도 짓고 방도 데운,","Hanok kitchen Korean","불 한 번",1],
+      ["우리의 전통 온돌입니다.","우리의 전통 온돌입니다.","Ondol traditional house Korea","온돌",0],
+      ["요즘 아파트에선 그 불길 대신","요즘 아파트에선 그 불길 대신","Korean apartment floor heating","아파트",1],
+      ["뜨거운 물이 바닥 밑을 지나갑니다.","뜨거운 물이 바닥 밑을 지나갑니다.","Underfloor water heating pipes","뜨거운 물",1]
+    ]
+  }
+]

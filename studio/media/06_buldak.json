@@ -1,0 +1,60 @@
+{
+  "order": [
+    182388432,
+    155657135,
+    182388432,
+    155657135,
+    182388432,
+    155657135,
+    182388432,
+    155657135,
+    182388432,
+    155657135,
+    182388432,
+    155657135,
+    182388432,
+    155657135,
+    182388432,
+    155657135
+  ],
+  "assets": [
+    {
+      "id": 182388432,
+      "title": "Buldak noodle in Molto.jpg",
+      "by": "Aykhan Zayedzadeh",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "Aykhan Zayedzadeh",
+      "page": "https://commons.wikimedia.org/?curid=182388432",
+      "source": "https://commons.wikimedia.org/wiki/File:Buldak_noodle_in_Molto.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Buldak_noodle_in_Molto.jpg",
+      "width": 2951,
+      "height": 3937,
+      "duration": 0,
+      "sha1": "ec4a08545d3507680a4580b68565d6edc08e20e0",
+      "edits": "세로 크롭, 색 보정, 카메라 이동, 그래픽·자막 합성. 영상은 발췌하고 원음 제거.",
+      "attribution_required": true,
+      "checked": "2026-12-22T22:54:06+00:00",
+      "role": "불닭볶음면 · 자료 화면"
+    },
+    {
+      "id": 155657135,
+      "title": "Buldak Noodles.jpg",
+      "by": "Jem2013",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "Jem2013",
+      "page": "https://commons.wikimedia.org/?curid=155657135",
+      "source": "https://commons.wikimedia.org/wiki/File:Buldak_Noodles.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/1/19/Buldak_Noodles.jpg",
+      "width": 2448,
+      "height": 3264,
+      "duration": 0,
+      "sha1": "7f627098074596e9e1df58282689189e951f46b3",
+      "edits": "세로 크롭, 색 보정, 카메라 이동, 그래픽·자막 합성. 영상은 발췌하고 원음 제거.",
+      "attribution_required": true,
+      "checked": "2026-12-22T22:54:06+00:00",
+      "role": "불닭볶음면 · 자료 화면"
+    }
+  ]
+}

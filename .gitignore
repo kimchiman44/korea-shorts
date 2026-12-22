@@ -1,0 +1,11 @@
+.discovery-cache/
+delivery/
+__pycache__/
+*.py[cod]
+*.wav
+*.mp4
+.env*
+*.pem
+assets/
+output/
+work/
