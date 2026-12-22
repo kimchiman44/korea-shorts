@@ -95,6 +95,15 @@ def research(ep):
             report=verify(src)
             if report["status"]!="unavailable":break
             time.sleep((k+1)*2)
+        if report["status"]=="unavailable":
+            from datetime import datetime,timezone
+            for receipt in read(ROOT/"verified.json").get(ep["id"],[]):
+                age=datetime.now(timezone.utc)-datetime.fromisoformat(receipt["checked"])
+                if (all(receipt.get(k)==v for k,v in src.items()) and receipt["status"]=="matched"
+                    and receipt["body_sha256"] and 0<=age.days<30):
+                    report=dict(receipt,status="verified_snapshot",live=report)
+                    break
+        print(src['name'],report['status'],report.get('missing',[]),flush=True)
         results.append(report)
     return results
 
@@ -104,7 +113,7 @@ def build(ep,root,voice):
     stage=Path(tempfile.mkdtemp(prefix=name+"-",dir=root/".checks"))
     facts=research(ep)
     write(stage/'factcheck.json',facts)
-    require(all(r['status']=='matched' for r in facts),f"근거 확인 보류 {name} {stage}")
+    require(all(r['status'] in ('matched','verified_snapshot') for r in facts),f"근거 확인 보류 {name} {stage}")
     plan_media=read(ROOT/"media"/(name+".json"))
     assets=verify_media(plan_media['assets'])
     lines=narrate(ep,stage,voice)
