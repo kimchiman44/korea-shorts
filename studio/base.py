@@ -35,7 +35,9 @@ def fetch(url, path, expected, algo="sha256", limit=300_000_000):
     if path.exists() and digest(path,algo)==expected:
         return path
     tmp=path.with_suffix(path.suffix+".part")
-    for k in range(3):
+    commons=url.startswith("https://upload.wikimedia.org/")
+    if commons:time.sleep(5)
+    for k in range(5):
         try:
             with requests.get(url,stream=True,headers={"User-Agent":UA},timeout=(12,90)) as r:
                 r.raise_for_status()
@@ -46,9 +48,16 @@ def fetch(url, path, expected, algo="sha256", limit=300_000_000):
             require(digest(tmp,algo)==expected,f"Changed bytes for {path.name}")
             tmp.replace(path)
             return path
-        except (requests.RequestException,ValueError):
-            if k==2: raise
-            time.sleep(3*(k+1))
+        except (requests.RequestException,ValueError) as err:
+            if k==4: raise
+            response=getattr(err,"response",None)
+            pause=4*(k+1)
+            if response is not None and response.status_code in (429,503):
+                hint=response.headers.get('Retry-After','')
+                if hint and not hint.isdecimal():raise
+                pause=max(60*(k+1),int(hint or "0"))
+            print(f"Retry {path.name} in {pause}s",flush=True)
+            time.sleep(pause)
 def install(voice="F1"):
     for f,sha in read(ROOT/"assets.json").items():
         if f.startswith("voice_styles/") and f!=f"voice_styles/{voice}.json":
