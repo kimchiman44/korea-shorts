@@ -69,6 +69,17 @@ def storyboard(ep,scenes,media):
                  fx='hit' if not i else 'ping' if effect else 'sweep' if i%5==2 else '',
                  transition=('wipe' if ep['style'] in ('industry','sports') else 'fade') if i%4==2 else '')
 
+        # Focal points for narrow portrait crops, after EXIF orientation.
+        if slug=='13':
+            focus=[.565,.49,.59,.53,.67,.59,.41,.6,.466,.35,.502,.655,.30,.55,.595][i]
+            cy=[.41,.45,.37,.8,.43,.49,.5,.48,.39,.5,.49,.82,.52,.355,.38][i]
+            z=[1.03,1.04,1.37,1.04,1.46,1.02,1.06,1.06,1.23,1.34,1.14,1.19,1.23,1.24,1.14][i]
+            s.update(camera=[focus,cy,z,z+.105] if i%2 else [focus,cy,z+.115,z],drift=.032 if i%2 else -.038)
+        if slug=='08':
+            s['camera'][0]=[.405,.475,.47,.65,.35,.395,.574,.463,.59,.387,.514,.305,.42,.44][i]
+            s['drift']*=.72
+        if slug=='12' and '1973' in s['text']:s.update(display='1973–1978년')
+
 def package(folder,ep,scenes,assets,facts,voice):
     tags=' '.join('#'+a.replace(' ','') for a in ['한국의발견',*ep['tags'],'Shorts'])
     title=ep['title']
@@ -129,6 +140,7 @@ def build(ep,root,voice):
     package(stage,ep,lines,assets,facts,voice)
     report=audit(stage,lines,assets)
     require(report['passed'],f"{stage} {report['errors']}")
+    (stage/"mix.wav").unlink()
     out=root/"passed"/name
     if out.exists():out=out.with_name(name+"-"+stage.name.split("-")[-1])
     stage.rename(out)
@@ -161,6 +173,6 @@ def main():
             prior[ep['id']]=now()
             write(ledger,prior)
         except Exception as exc:
-            failures.append(ep["id"]);print("FAILED",ep['id'],str(exc),file=sys.stderr,flush=True)
+            failures.append(ep["id"]);print("FAILED",ep['id'],str(exc).split('?')[0][:440],file=sys.stderr,flush=True)
     if failures:raise SystemExit("검사 보류 "+", ".join(failures))
 if __name__=='__main__': main()

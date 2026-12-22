@@ -147,14 +147,15 @@ def annotate(im,s,p,xy,c):
                 ink='#c65024' if i<round(24*ramp) else '#799098'
                 d.ellipse((x,y,x+12,y+12),fill=ink)
     elif fx=='bars':
+        d.rounded_rectangle((57,357,904,783 if len(s['series'])==3 else 610),radius=24,fill="#10232c")
         rows=s['series'];span=max(v for _,v in rows)
         for i,(label,v) in enumerate(rows):
             y=435+i*92
             txt(d,(85,y),label,40,stroke=2)
             right=276+int(v/span*391*ease(p*2.25-i*.19))
             d.rounded_rectangle((275,y-14,right,y+14),radius=10,fill=c)
-            if len(rows)==3:txt(d,(700,y),f"{v:g}억 $",36,c,stroke=2)
-        if len(rows)==3:txt(d,(85,739),"한국 김 수출액  ·  해양수산부",32,stroke=2)
+            if len(rows)==3:txt(d,(700,y),f"{v:g}억",42,c,stroke=2)
+        if len(rows)==3:txt(d,(85,739),"한국 김 수출액  ·  달러 기준  /  해양수산부",35,stroke=2)
     elif fx=="heat":
         modern=s.get("modern")
         d.rounded_rectangle((81,483,898,905),radius=26,fill="#1c2027")
@@ -191,7 +192,7 @@ def annotate(im,s,p,xy,c):
         txt(d,(119,861),"한 칸  10억 봉",34)
         txt(d,(852,861),f"{val*10}억 봉",45,c,anchor="rm")
     elif fx=='timeline':
-        lab=s['accent']
+        lab=s.get('display',s['accent'])
         txt(d,(86,460),lab,fit(lab,122,760),c,w='Black',stroke=3)
         d.line((90,555,90+int(744*ramp),555),width=5,fill=c)
         for x in range(90,int(90+744*ramp),124):d.ellipse((x-7,548,x+7,562),fill=c)
@@ -209,14 +210,16 @@ def annotate(im,s,p,xy,c):
         r=int(245-73*ramp)
         for i,col in enumerate(["#145573","#dc4536","#ffc542","#ffe06b"]):
             rr=int(r*(1-i*.235));d.ellipse((482-rr,705-rr,482+rr,705+rr),fill=col,outline=DARK,width=3)
-        xx=700-177*ramp
+        # Arrow shaft touches the line separating the two yellow scoring rings.
+        xx=482+int(r*.295)+8+148*(1-ramp)
         d.line((xx,705,xx+180,500),width=10,fill=IVORY)
-        d.ellipse((xx-9,696,xx+9,714),fill=DARK)
+        d.ellipse((xx-10,695,xx+10,715),fill=DARK)
         txt(d,(480,1032),"판정 원리 재구성",32,IVORY,'mm',stroke=2)
     elif fx=='number':
         lab=s['accent']
         txt(d,(87,481),lab,fit(lab,122,765),c,w='Black',stroke=3)
     elif fx=='country':
+        d.rounded_rectangle((57,355,904,785),radius=24,fill="#13202c")
         for i,lab in enumerate(["한국","일본","아랍에미리트"]):
             y=431+i*90
             txt(d,(86,y),lab,38,stroke=2)

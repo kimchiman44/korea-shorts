@@ -11,6 +11,10 @@ on:
         description: "이력에 있는 주제도 재제작"
         type: boolean
         default: false
+      search_only:
+        description: "입력한 주제로 Commons 후보만 찾기 (영상 제작 안 함)"
+        type: boolean
+        default: false
   push:
     branches: [studio-v3]
     paths: ['.github/workflows/discovery.yml']
@@ -28,6 +32,7 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONUNBUFFERED: '1'
       TOPIC: ${{ inputs.topic || '14' }}
+      SEARCH_ONLY: ${{ inputs.search_only || false }}
       REPEAT: ${{ inputs.repeat || github.event_name == 'push' }}
     steps:
       - uses: actions/checkout@v4
@@ -49,9 +54,19 @@ jobs:
           restore-keys: history-v3-
       - name: Render and verify delivery
         run: |
+          if [[ "$SEARCH_ONLY" == true ]]; then
+            python -m studio.produce --discover="$TOPIC"
+            exit 0
+          fi
           args=()
           if [[ "$REPEAT" == true ]]; then args+=(--repeat); fi
           python -m studio.produce "${args[@]}" -- "$TOPIC"
+      - uses: actions/upload-artifact@v4
+        if: success() && inputs.search_only
+        with:
+          name: commons-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: delivery/review.json
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('delivery/passed/**/film.mp4') != ''
         with:
@@ -61,7 +76,7 @@ jobs:
           if-no-files-found: error
           compression-level: 1
       - uses: actions/cache/save@v4
-        if: always() && hashFiles('delivery/history.json') != ''
+        if: always() && !inputs.search_only && hashFiles('delivery/history.json') != ''
         with:
           path: delivery/history.json
           key: history-v3-${{ github.run_id }}-${{ github.run_attempt }}

@@ -2,7 +2,8 @@ import unittest
 import tempfile
 from pathlib import Path
 from .base import ROOT, catalog, read, validate
-from .produce import plan,storyboard
+from .produce import plan,storyboard,research
+from unittest.mock import patch
 from .quality import audit
 from .commons import approved
 from .voice import stamp
@@ -23,7 +24,7 @@ class Checks(unittest.TestCase):
             self.assertEqual({a["id"] for a in m["assets"]},set(m["order"])-{"map"})
             self.assertEqual(len(set(a['sha1'] for a in m["assets"])),len(m["assets"]))
             self.assertEqual(len(m["order"]),len(ep['beats']))
-            lines=[dict(accent=b[3]) for b in ep["beats"]]
+            lines=[dict(accent=b[3],text=b[0]) for b in ep["beats"]]
             storyboard(ep,lines,m)
             self.assertTrue(all(l["media"] and l["label"] for l in lines))
     def test_rights(self):
@@ -37,3 +38,31 @@ class Checks(unittest.TestCase):
     def test_subtitles(self):
         self.assertEqual(stamp(59.9997),"00:01:00,000")
         self.assertEqual(stamp(1/30),"00:00:00,033")
+
+    @patch("studio.produce.time.sleep")
+    @patch("studio.produce.verify")
+    def test_outage_is_different_from_changed_evidence(self,verify,sleep):
+        ep=plan("01")[0]
+        verify.return_value={"status":"mismatch","missing":["11.3"]}
+        self.assertEqual(research(ep)[0]["status"],"mismatch")
+        verify.return_value={"status":"unavailable"}
+        receipt=read(ROOT/"verified.json")[ep["id"]][0]
+        from .base import now
+        for at,claim,result in [(now(),receipt["claim"],"verified_snapshot"),
+                                (now(),"changed","unavailable"),
+                                ("2020-01-01T00:00:00+00:00",receipt["claim"],"unavailable")]:
+            with patch("studio.produce.read",return_value={ep["id"]:[dict(receipt,checked=at,claim=claim)]}):
+                self.assertEqual(research(ep)[0]["status"],result)
+
+    def test_all_captions_fit(self):
+        from .quality import SAFE
+        from .graphics import lettering
+        from .base import CACHE
+        if not (CACHE/"Black.otf").exists():
+            self.skipTest("Fonts fetched during first render")
+        for ep in catalog().values():
+            for i,b in enumerate(ep["beats"]):
+                s=dict(text=b[0],accent=b[3])
+                lettering(s,ep["style"],i==0)
+                x,y,r,bottom=s["box"]
+                self.assertTrue(SAFE[0]<=x<r<=SAFE[2] and SAFE[1]<=y<bottom<=SAFE[3])
