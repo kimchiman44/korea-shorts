@@ -31,7 +31,7 @@ jobs:
           import wave
           text = Path("narration.txt").read_text(encoding="utf-8") if Path("narration.txt").exists() else "세계에서 가장 오래된 현존 금속활자 인쇄본은 고려의 직지입니다. 천삼백칠십칠 년 청주에서 인쇄됐습니다."
           tts = TTS(model_dir="assets", auto_download=False)
-          style = tts.get_voice_style("M1")
+          style = tts.get_voice_style("F1")
           audio, duration = tts.synthesize(text.strip(), voice_style=style, lang="ko", total_steps=8, speed=1.05)
           tts.save_audio(audio, "output/narration.wav")
           with wave.open("output/narration.wav") as f:
