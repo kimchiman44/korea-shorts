@@ -1,8 +1,10 @@
-name: Remaster episodes 01–13
+name: Remaster episodes 01–13 (female voice)
 on:
   push:
     paths:
       - '.github/workflows/remaster.yml'
+      - 'render_batch_v2.py'
+      - 'episodes_v2.json'
   workflow_dispatch:
 permissions:
   contents: read
