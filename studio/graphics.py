@@ -63,14 +63,9 @@ def lettering(s,style,first=False):
     s['box']=[b[0]+64,top+b[1],b[2]+64,top+b[3]+16]
     return im,(64,top)
 
-def brand(s,style):
-    im,d=overlay(970,146)
-    c=PALETTE[style]
-    for j,dy in enumerate([0,13,26]):
-        d.line([(5,33+dy),(20,23+dy),(36,33+dy),(52,23+dy)],fill=c,width=5,joint='curve')
-    txt(d,(72,39),"한국의 발견",39,IVORY,w="Black",stroke=1)
-    txt(d,(842,39),"AI 합성 음성",29,"#f4f5f3",anchor="rm",w="Medium",stroke=1)
-    txt(d,(4,104),s["label"],fit(s['label'],32,800,"ExtraBold"),IVORY,stroke=1)
+def scene_label(s):
+    im,d=overlay(860,64)
+    txt(d,(4,32),s["label"],fit(s['label'],32,800,"ExtraBold"),IVORY,stroke=1)
     return im
 
 @lru_cache(maxsize=1)

@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from .base import W,H,FPS,require
 from .commons import local
-from .graphics import brand,lettering,annotate,route,fit,txt,PALETTE,ease,IVORY
+from .graphics import scene_label,lettering,annotate,route,fit,txt,PALETTE,ease,IVORY
 cv2.setNumThreads(3)
 
 def frame_source(asset):
@@ -84,7 +84,7 @@ def render(ep,scenes,assets,folder,preview=False):
     try:
         for i,s in enumerate(scenes):
             m=s["media"];effect=s['effect']
-            cap,pos=lettering(s,palette,i==0); mark=brand(s,palette)
+            cap,pos=lettering(s,palette,i==0); mark=scene_label(s)
             a=frame_source(source[m]) if m!="map" else None
             movie=isinstance(a,cv2.VideoCapture)
             if movie:
@@ -113,7 +113,7 @@ def render(ep,scenes,assets,folder,preview=False):
                     else:im=Image.blend(last,im,(j+1)/6)
                 if j==n-1:last=im.copy()
                 annotate(im,s,p,xy,color)
-                im.paste(mark,(65,132),mark)
+                im.paste(mark,(65,172),mark)
                 im.paste(cap,(pos[0],pos[1]+round(16*(1-ease(j/5)))),cap)
                 if preview:grid.paste(im.resize((270,480)),(270*(i%4),480*(i//4)))
                 else:proc.stdin.write(im.tobytes())
