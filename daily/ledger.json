@@ -23,6 +23,12 @@
    "category": "food",
    "state": "confirmed",
    "topic": "0ac627c8cdeac727a9f0f9cd"
+  },
+  "2027-01-16T20:00:00+09:00": {
+   "angle": "56f94bdc3764f4bdaf19b4b9",
+   "category": "industry",
+   "state": "pending",
+   "topic": "56f94bdc3764f4bdaf19b4b9"
   }
  },
  "version": 1
