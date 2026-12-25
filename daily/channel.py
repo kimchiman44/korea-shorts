@@ -1,0 +1,268 @@
+"""Privileged boundary. Run with python -I. No model, renderer or pip imports."""
+import base64, datetime as dt, hashlib, json, os, re, statistics, sys, time
+from pathlib import Path
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.parse import urlencode, urlsplit
+from urllib.error import HTTPError
+
+CHANNEL='UCjn1TXesnwVh-vEKk7nUJ-g'
+REPO='kimchiman44/korea-shorts'
+API='https://www.googleapis.com/youtube/v3/'
+STATE='https://api.github.com/repos/'+REPO+'/contents/daily/ledger.json'
+KST=dt.timezone(dt.timedelta(hours=9))
+UTC=dt.timezone.utc
+START=dt.date(2027,1,15)
+CLOCKS=('08:00','12:30','20:00')
+WORK=Path('queue')
+
+class Closed(RuntimeError):pass
+
+def check(ok,why):
+    if not ok:raise Closed(why)
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args):return None
+
+def request(url,method='GET',token='',body=None,headers=None,label='API',session=False):
+    h={'User-Agent':'Korea-Shorts-Schedule/1.0',**(headers or {})}
+    if token:h['Authorization']='Bearer '+token
+    if isinstance(body,dict):
+        body=json.dumps(body,ensure_ascii=False).encode()
+        h['Content-Type']='application/json'
+    req=Request(url,data=body,method=method,headers=h)
+    for attempt in range(3 if method=='GET' else 1):
+        try:
+            with build_opener(NoRedirect()).open(req,timeout=360 if session else 45) as r:
+                if session is True:return r.headers['Location']
+                return json.load(r)
+        except HTTPError as e:
+            if e.code in (429,500,502,503,504) and attempt<2 and method=='GET':
+                time.sleep(3*(attempt+1));continue
+            reason=''
+            try:
+                err=json.load(e)['error']
+                reason=err if isinstance(err,str) else err['errors'][0]['reason']
+            except Exception:pass
+            if not re.fullmatch('[a-zA-Z_]{1,45}',reason):reason=''
+            raise Closed(f'{label} HTTP {e.code} {reason}') from None
+        except (OSError,ValueError,KeyError):
+            if attempt==2 or method!='GET':raise Closed(label+' response unconfirmed') from None
+            time.sleep(3)
+
+def auth():
+    raw=os.environ.pop('YOUTUBE_OAUTH','')
+    check(raw,'YOUTUBE_OAUTH missing')
+    cfg=json.loads(raw)
+    check(set(cfg)=={'client_id','client_secret','refresh_token'} and all(cfg.values()),'OAuth format')
+    grant=request('https://oauth2.googleapis.com/token','POST',
+             body=urlencode(dict(cfg,grant_type='refresh_token')).encode(),label='OAuth')
+    return grant['access_token']
+
+def yt(token,endpoint,**params):
+    return request(API+endpoint+'?'+urlencode(params),token=token,label=endpoint)
+
+def channel(token):
+    channels=yt(token,'channels',mine='true',part='id,contentDetails')['items']
+    check([c['id'] for c in channels]==[CHANNEL],'Channel mismatch')
+    return channels[0]['contentDetails']['relatedPlaylists']['uploads']
+
+def fingerprint(s):
+    return hashlib.sha256(re.sub(r'[^가-힣a-z0-9]','',s.lower()).encode()).hexdigest()[:24]
+
+def parse(s):
+    return dt.datetime.fromisoformat(s.replace('Z','+00:00')).astimezone(KST)
+
+def inventory(token):
+    playlist=channel(token)
+    slots=set(); topics=set(); titles=set(); variants={}; durations={}; page=''
+    for _ in range(100):
+        params=dict(playlistId=playlist,part='contentDetails',maxResults=50)
+        if page:params['pageToken']=page
+        result=yt(token,'playlistItems',**params)
+        ids=[it['contentDetails']['videoId'] for it in result['items']]
+        if ids:
+            data=yt(token,'videos',id=','.join(ids),part='snippet,status,contentDetails')['items']
+            check(len(data)==len(ids),'Incomplete channel inventory')
+            for it in data:
+                st=it['status'];sn=it['snippet']
+                check(sn['channelId']==CHANNEL,'Inventory channel mismatch')
+                if 'publishAt' in st:slots.add(parse(st['publishAt']).isoformat())
+                elif st.get('privacyStatus')=='public':slots.add(parse(sn['publishedAt']).isoformat())
+                titles.add(fingerprint(sn['title']))
+                for tag in sn.get('tags',[]):
+                    if re.fullmatch('kd-[0-9a-f]{24}',tag):topics.add(tag[3:])
+                    if tag in ('kd-style-story','kd-style-brisk'):variants[it['id']]=tag[9:]
+                if st.get('privacyStatus')=='public':
+                    match=re.fullmatch(r'PT(?:(\d+)M)?(?:(\d+)S)?',it['contentDetails']['duration'])
+                    if match:
+                        m,s=match.groups();d=int(m or 0)*60+int(s or 0)
+                        if 25<=d<=60:durations[it['id']]=d
+        page=result.get('nextPageToken')
+        if not page:break
+    else:raise Closed('Inventory pagination incomplete')
+    return slots,topics,titles,variants,durations
+
+def infer(rows,variants,durations):
+    # A bounded experiment, not a causal claim. Give each film one vote.
+    for split in (variants,{k:'brisk' if v<=35 else 'story' for k,v in durations.items()}):
+        groups={'story':[],'brisk':[]}
+        for video,views,percentage in rows:
+            if video in split and views>=50 and percentage is not None:
+                groups[split[video]].append(float(percentage))
+        if min(map(len,groups.values()))>=3:
+            diff=statistics.median(groups['story'])-statistics.median(groups['brisk'])
+            if abs(diff)>=4:return 'story' if diff>0 else 'brisk'
+    return ''
+
+def learn(token,today,variants,durations):
+    params=dict(ids='channel==MINE',startDate=str(today-dt.timedelta(days=32)),
+                endDate=str(today-dt.timedelta(days=3)),dimensions='video',
+                metrics='views,averageViewPercentage',sort='-views',maxResults=200)
+    try:
+        report=request('https://youtubeanalytics.googleapis.com/v2/reports?'+urlencode(params),
+                       token=token,label='Analytics')
+        pick=infer(report.get('rows',[]),variants,durations)
+        print('Analytics connected. '+('Weighted pacing.' if pick else 'Balanced exploration.'))
+        return pick
+    except Closed as exc:
+        print('::warning::'+str(exc)+'; use balanced exploration')
+        return ''
+
+def windows(now):
+    day=max(START,now.date())
+    while day<=now.date()+dt.timedelta(days=21):
+        for clock in CLOCKS:
+            stamp=dt.datetime.combine(day,dt.time.fromisoformat(clock),KST)
+            if stamp>=now+dt.timedelta(hours=3):yield stamp.isoformat()
+        day+=dt.timedelta(days=1)
+
+def choose(now,occupied):
+    free=[]
+    for slot in windows(now):
+        same=[v for v in occupied if v[:10]==slot[:10]]
+        if len(same)>=3 or any(abs((parse(v)-parse(slot)).total_seconds())<1800 for v in same):continue
+        free.append(slot)
+        if len(free)==3:break
+    return free
+
+def ledger():
+    result=request(STATE+'?ref=main',token=os.environ['GH_STATE'],label='Read ledger')
+    book=json.loads(base64.b64decode(result['content']))
+    check(book.get('version')==1 and isinstance(book['slots'],dict),'State incompatible')
+    return result['sha'],book['slots']
+
+def save(sha,slots):
+    data=json.dumps(dict(version=1,slots=slots),sort_keys=True,indent=1).encode()+b'\n'
+    payload=dict(message='Record Shorts scheduling checkpoint [skip ci]',branch='main',
+                 sha=sha,content=base64.b64encode(data).decode())
+    return request(STATE,'PUT',token=os.environ['GH_STATE'],body=payload,label='Write ledger')['content']['sha']
+
+def plan(token,now,preview=False):
+    slots,topics,titles,variants,durations=inventory(token)
+    _,book=ledger()
+    for v in book.values():topics.add(v['topic'])
+    free=choose(now,slots|set(book))
+    pick=learn(token,now.date(),variants,durations)
+    print('Channel verified. Available KST slots:', ', '.join(free) or 'none')
+    items=[]
+    for i,slot in enumerate(free):
+        j=CLOCKS.index(slot[11:16])
+        other='brisk' if pick=='story' else 'story'
+        style=(other if j==now.toordinal()%3 else pick) if pick else ['story','brisk'][(j+(parse(slot).date()-START).days)%2]
+        items.append(dict(slot=slot,variant=style))
+    WORK.mkdir(exist_ok=True)
+    (WORK/'plan.json').write_text(json.dumps(dict(tasks=items,topics=sorted(topics),titles=sorted(titles))),encoding='utf8')
+    if 'GITHUB_OUTPUT' in os.environ:
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('count='+str(len(items)),file=f)
+
+def read(p):
+    return json.loads(p.read_text(encoding='utf-8'))
+
+def validate(folder):
+    qa=read(folder/'qa.json')
+    check(qa['passed'] is True and not qa['errors'] and not qa['warnings'],'QA failed')
+    media=qa['media']
+    check((media['width'],media['height'],media['fps'])==(1080,1920,30)
+          and 25<=media['seconds']<=60,'Wrong format')
+    item=read(folder/'delivery.json'); meta=read(folder/'upload.json')
+    check(item['variant'] in ('brisk','story') and re.fullmatch(r'\d{13}',item['key']),'Invalid manifest')
+    check(meta['handle']=='@한국의발견스토리' and 0<len(meta['title'])<=95 and
+          0<len(meta['description'].encode())<=5000,'Invalid metadata')
+    src=read(folder/'sources.json')
+    check(src['facts'] and all(x['status']=='matched' and x['terms'] for x in src['facts']),'Evidence missing')
+    check(len(src['media'])>=7 and all(a['role']==item['topic'] and a['code'] in ('A','A/F')
+         and a['license']=='KOGL Type 1' and a['original'] in meta['description'] and a['attribution']
+         for a in src['media']),'Asset licence mismatch')
+    path=folder/'film.mp4'
+    check(path.is_file() and not path.is_symlink() and 100000<path.stat().st_size<220_000_000,'Invalid file')
+    check(hashlib.sha256(path.read_bytes()).hexdigest()==item['sha256'],'Movie changed after QA')
+    return item,meta,path
+
+def status(token,video,slot):
+    for attempt in range(7):
+        if attempt:time.sleep(min(35,5*attempt))
+        items=yt(token,'videos',part='status,snippet',id=video)['items']
+        if not items:continue
+        data=items[0];st=data['status']
+        check(data['snippet']['channelId']==CHANNEL,'Wrong destination')
+        check(st['uploadStatus'] not in ('deleted','rejected','failed'),'YouTube processing failed')
+        if st.get('privacyStatus')=='private' and st.get('publishAt') and parse(st['publishAt'])==parse(slot):
+            if st['uploadStatus']=='processed':return
+    raise Closed('Processing or scheduled time not confirmed. Do not resubmit.')
+
+def upload(token,slot,folder):
+    item,meta,path=validate(folder)
+    topic=fingerprint(item['topic']);title=fingerprint(meta['title'])
+    slots,topics,titles,_,_=inventory(token)
+    sha,book=ledger()
+    now=dt.datetime.now(KST)
+    check(slot in choose(now,slots|set(book)),'Slot unavailable or too close')
+    check(topic not in topics and title not in titles and
+          all(v['topic']!=topic for v in book.values()),'Duplicate video')
+    tags=['kd-'+topic,'kd-style-'+item['variant'],item['topic'],'한국의발견','Shorts']
+    payload=dict(snippet=dict(title=meta['title'],description=meta['description'],tags=tags,
+                       categoryId='27',defaultLanguage='ko',defaultAudioLanguage='ko'),
+                 status=dict(privacyStatus='private',publishAt=parse(slot).astimezone(UTC).isoformat().replace('+00:00','Z'),
+                       selfDeclaredMadeForKids=False,containsSyntheticMedia=True))
+    url='https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=resumable&notifySubscribers=false'
+    location=request(url,'POST',token,payload,{'X-Upload-Content-Type':'video/mp4',
+                  'X-Upload-Content-Length':str(path.stat().st_size)},label='Begin insert',session=True)
+    u=urlsplit(location)
+    check(u.scheme=='https' and u.netloc in ('www.googleapis.com','youtube.googleapis.com','upload.youtube.com')
+          and u.path.startswith('/upload/youtube/'),'Unexpected upload host')
+    # Transaction fence immediately before the single media PUT. An ambiguous
+    # response must never be retried blindly, even after the runner disappears.
+    book[slot]=dict(topic=topic,state='pending')
+    sha=save(sha,book)
+    result=request(location,'PUT',token,path.read_bytes(),{'Content-Type':'video/mp4'},
+                   label='Send video',session='stream')
+    check(result.get('id'),'Upload result missing')
+    status(token,result['id'],slot)
+    book[slot]['state']='confirmed'
+    save(sha,book)
+    print('CONFIRMED',slot,flush=True)
+
+def main():
+    check(os.environ.get('GITHUB_REPOSITORY')==REPO and os.environ.get('GITHUB_REF')=='refs/heads/main',
+          'Authorized repository and branch required')
+    command=sys.argv[1]
+    token=auth()
+    if command=='plan':
+        plan(token,dt.datetime.now(KST))
+    elif command=='publish':
+        check(os.environ.get('GITHUB_EVENT_NAME') in ('workflow_dispatch','schedule')
+              and os.environ.get('PUBLISH')=='true','Publishing disabled')
+        tasks=read(WORK/'plan.json')['tasks']
+        check(len(tasks)<=3,'Batch limit')
+        for i,task in enumerate(tasks):
+            folder=WORK/str(i)
+            if not (folder/'delivery.json').is_file():raise Closed('Missing completed video')
+            upload(token,task['slot'],folder)
+    else:raise Closed('Bad command')
+
+if __name__=='__main__':
+    try:main()
+    except Closed as err:
+        print('::error::'+str(err));sys.exit(1)
+    except Exception as err:
+        print('::error::Channel stopped safely ('+type(err).__name__+')');sys.exit(1)

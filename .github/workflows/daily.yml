@@ -1,0 +1,45 @@
+name: Korea Discovery Daily
+run-name: "한국의 발견 · ${{ github.event_name }} · ${{ (github.event_name == 'schedule' || inputs.publish) && '제작 및 예약' || '점검' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: '아직 점검만 실행'
+        type: boolean
+        required: true
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/daily.yml'
+      - 'daily/*.py'
+permissions:
+  contents: read
+concurrency:
+  group: korea-discovery-production
+  cancel-in-progress: false
+jobs:
+  daily:
+    if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/heads/main' && !github.event.repository.private && vars.SHORTS_PAUSED != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    permissions:
+      contents: write
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      PYTHONUTF8: '1'
+      PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Verify channel, detect free slots and compare audience response
+        id: plan
+        env:
+          YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
+          GH_STATE: ${{ github.token }}
+        run: python -I daily/channel.py plan
