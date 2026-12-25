@@ -6,6 +6,12 @@
    "state": "confirmed",
    "topic": "33baef69e1380262f13db82a"
   },
+  "2026-12-27T17:30:00+09:00": {
+   "angle": "e97687c0329afb5369e5046f",
+   "category": "tribute",
+   "state": "pending",
+   "topic": "e97687c0329afb5369e5046f"
+  },
   "2027-01-15T08:00:00+09:00": {
    "state": "confirmed",
    "topic": "080487e028a1e1579d1223f5"
