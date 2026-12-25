@@ -11,6 +11,12 @@
   "2027-01-15T20:00:00+09:00": {
    "state": "confirmed",
    "topic": "5823a2b6c967debe399be1d4"
+  },
+  "2027-01-16T08:00:00+09:00": {
+   "angle": "6cd1135e6b3a41d0d4f0c1ac",
+   "category": "technology",
+   "state": "pending",
+   "topic": "6cd1135e6b3a41d0d4f0c1ac"
   }
  },
  "version": 1
