@@ -203,3 +203,15 @@ class NewSources(unittest.TestCase):
         self.assertFalse(c.valid_photo(item,'한국',desc,'history'))
         self.assertFalse(c.valid_photo(dict(item,license='CC BY-NC'),'한국',desc,'food'))
         self.assertFalse(c.valid_photo(item,'한국',desc.replace('작가',''),'food'))
+
+    def test_skip_moves_to_next_source(self):
+        from tempfile import TemporaryDirectory
+        from . import batch
+        data=[dict(topic=k,title=k) for k in ('첫 후보','다음 후보')]
+        with TemporaryDirectory() as root, patch.object(batch,'WORK',c.Path(root)), \
+             patch.object(batch,'priority',return_value=['sports']), \
+             patch.object(batch,'profiles',return_value=iter(data)), \
+             patch.object(batch,'prepare',side_effect=Skip('fact source unavailable')) as attempt:
+            with self.assertRaisesRegex(Skip,'No qualified film'):
+                batch.produce(0,{'slot':'2027-01-17T08:00:00+09:00'},set(),set(),set(),set(),{})
+            self.assertEqual(attempt.call_count,2)

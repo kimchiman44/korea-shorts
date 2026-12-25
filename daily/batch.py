@@ -108,16 +108,16 @@ def produce(i,task,topics,titles,lenses,seen,booked):
                 booked[slot]=category
                 print('Accepted',category,slot,flush=True)
                 return
-            except ValueError as exc:
-                if not any(str(exc).startswith(msg) for msg in ('Description exceeds','Review duration','invalid phrase audio','TTS missing')):raise
-                rejections['quality']+=1
-                if pending.is_dir():shutil.rmtree(pending)
-                if rejections['quality']>=3:break
             except Skip as exc:
                 print('Candidate held',category,name,str(exc)[:80],flush=True)
                 rejections[str(exc)]+=1
                 if pending.is_dir():shutil.rmtree(pending)
                 if rejections['quality']>=3 or rejections['rate limit']:break
+            except ValueError as exc:
+                if not any(str(exc).startswith(msg) for msg in ('Description exceeds','Review duration','invalid phrase audio','TTS missing')):raise
+                rejections['quality']+=1
+                if pending.is_dir():shutil.rmtree(pending)
+                if rejections['quality']>=3:break
         if rejections['quality']>=3 or rejections['rate limit']:break
     print('Screened out',dict(rejections),flush=True)
     raise Skip('No qualified film. Do not publish.')
