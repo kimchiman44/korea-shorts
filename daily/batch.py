@@ -27,7 +27,7 @@ def starters():
 
 # Three different subjects a day, four contemporary fields equally represented in eight days.
 ROTATION=[
-    ('technology','food','sports'),('industry','nature','technology'),
+    ('technology','food','industry'),('sports','nature','technology'),
     ('food','sports','industry'),('sports','technology','history'),
     ('food','industry','technology'),('sports','food','nature'),
     ('industry','technology','sports'),('history','industry','food')]
@@ -52,7 +52,9 @@ def seeds(category,when,topics):
         if row['category']==category and fingerprint(row['topic']) not in topics:yield row
 
 def profiles(category,when,topics):
+    from . import feeds
     yield from seeds(category,when,topics)
+    yield from feeds.candidates(category,when,topics)
 
 def history_candidates(category,when,topics):
     for row in starters():
@@ -106,7 +108,13 @@ def produce(i,task,topics,titles,lenses,seen,booked):
                 booked[slot]=category
                 print('Accepted',category,slot,flush=True)
                 return
+            except ValueError as exc:
+                if not any(str(exc).startswith(msg) for msg in ('Description exceeds','Review duration','invalid phrase audio','TTS missing')):raise
+                rejections['quality']+=1
+                if pending.is_dir():shutil.rmtree(pending)
+                if rejections['quality']>=3:break
             except Skip as exc:
+                print('Candidate held',category,name,str(exc)[:80],flush=True)
                 rejections[str(exc)]+=1
                 if pending.is_dir():shutil.rmtree(pending)
                 if rejections['quality']>=3 or rejections['rate limit']:break

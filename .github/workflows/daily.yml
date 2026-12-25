@@ -12,7 +12,7 @@ on:
         required: true
         default: false
       extra_day:
-        description: '수동 실행에 한해 하루 더 앞서 빈자리 세 개까지 확인'
+        description: '수동 실행에 한해 4주 안의 가장 가까운 빈자리 세 개까지 확인'
         type: boolean
         default: false
   push:

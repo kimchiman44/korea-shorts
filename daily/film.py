@@ -32,6 +32,21 @@ def annotate(im,s,p,point,c):
     if not s.get('callout'):return
     lab=s['callout']
     d=ImageDraw.Draw(im)
+    if s.get('bars'):
+        a,b,x,y,old,new,selected=s['bars']
+        d.rounded_rectangle((68,298,874,560),radius=31,fill='#0d2232')
+        t=ease(min(1,p*2.2))
+        txt(d,(105,346),s['measure'],fit(s['measure'],42,705),'#ffffff',w='Black')
+        for j,(year,value,caption) in enumerate(((a,x,old),(b,y,new))):
+            if selected!=j and not s['reveal']:continue
+            top=397+76*j
+            color=c if selected==j else '#c1cdda'
+            txt(d,(105,top+19),str(year),34,color)
+            d.rounded_rectangle((222,top+3,473,top+36),radius=8,fill='#2b465b')
+            reach=round(251*value/max(x,y)*(t if j==selected else 1))
+            if reach>=2:d.rounded_rectangle((222,top+3,222+reach,top+36),radius=7,fill=color)
+            txt(d,(831,top+19),caption,fit(caption,45,330),color,anchor='rm',w='Black')
+        return
     n=re.fullmatch(r'([0-9]+)(cm|m|자|층)',lab)
     t=ease(min(1,p*2.7))
     if n:lab=str(round(int(n[1])*t))+n[2]
@@ -77,6 +92,8 @@ def cut(ep,scenes,assets,variant):
     wide_seen=set()
     for i,s in enumerate(scenes):
         s.update(label='',fx='',effect='',callout=ep['graphics'].get(i,''))
+        if i in ep.get('bars',{}):
+            s.update(bars=ep['bars'][i],measure=ep['topic'],reveal=i==max(ep['bars']))
         if i in (2,7,12,16) and key!='1123100040000' and not s['callout']:
             s['panorama']=True
         if i in (2,10):s['label']=ep['topic']

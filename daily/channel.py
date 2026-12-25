@@ -154,9 +154,9 @@ def valid_photo(a,topic,description,category):
 
 def windows(now):
     day=max(START,now.date())
-    # An operator can bring forward one day, without changing the normal rolling window.
+    # Manual previews can scan up to four weeks. The batch limit is still three.
     extra=(os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch' and os.getenv('EXTRA_DAY')=='true')
-    while day<=now.date()+dt.timedelta(days=21+int(extra)):
+    while day<=now.date()+dt.timedelta(days=28 if extra else 21):
         for clock in CLOCKS:
             stamp=dt.datetime.combine(day,dt.time.fromisoformat(clock),KST)
             if stamp>=now+dt.timedelta(hours=3):yield stamp.isoformat()

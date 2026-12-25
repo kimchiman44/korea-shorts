@@ -117,7 +117,8 @@ class Scheduling(unittest.TestCase):
         busy={f'2027-01-15T{t}:00+09:00' for t in c.CLOCKS}
         more=c.choose(self.now,busy)
         self.assertEqual(more,[f'2027-01-16T{t}:00+09:00' for t in c.CLOCKS])
-        self.assertEqual(c.choose(self.now,busy|set(more)),[])
+        self.assertEqual(c.choose(self.now,busy|set(more)),[f'2027-01-17T{t}:00+09:00' for t in c.CLOCKS])
+        self.assertEqual(list(c.windows(self.now))[-1][:10],'2027-01-22')
 
     def test_rotation_and_retry(self):
         from collections import Counter
@@ -133,7 +134,7 @@ class Scheduling(unittest.TestCase):
         for idx in range(3):
             self.assertEqual({line_up(d)[idx] for d in days},set(c.SECTIONS))
         slots=[days[0]+'T'+t for t in c.CLOCKS]
-        self.assertEqual(list(priority(slots[2],{slots[0]:'sports',slots[1]:'nature'})),['industry','technology','food'])
+        self.assertEqual(list(priority(slots[2],{slots[0]:'industry',slots[1]:'nature'})),['sports','technology','food'])
 
     def test_directed_features(self):
         from .desk import SEEDS,build_story
@@ -141,3 +142,64 @@ class Scheduling(unittest.TestCase):
             ep=build_story(row,row['sources'])
             self.assertEqual(len(ep['beats']),len(ep['photo_order']))
             self.assertEqual(set(map(int,row['pins'])),set(ep['photo_order']))
+
+class NewSources(unittest.TestCase):
+    def test_cards_and_korean_numbers(self):
+        from . import feeds
+        from .desk import build_story
+        topics=set()
+        for s in feeds.CLIPS:
+            self.assertNotIn(s['topic'],topics)
+            topics.add(s['topic'])
+            for q,r in s['queries']:
+                self.assertTrue(q and r)
+                c.re.compile(r)
+            if s['kind']=='story':build_story(s,s['sources'])
+        self.assertEqual(feeds.pronounce('2024년 3개 20번 21개 9.2%'),'이천이십사년 세개 스무번 스물한개 구 점 이 퍼센트')
+
+    def test_world_bank_only_korea_cc_by_and_verified_unit(self):
+        from . import feeds
+        from .desk import build_story
+        card=next(s for s in feeds.CLIPS if s['kind']=='wdi')
+        fields=dict(IndicatorName=card['metric'],License_Type='CC BY-4.0',Source='test')
+        def fetch(url):
+            if '/metadata?' in url:
+                v=dict(id=card['code'],metatype=[dict(id=k,value=v) for k,v in fields.items()])
+                data=dict(source=[dict(id='2',concept=[dict(variable=[v])])])
+            else:data=[dict(sourceid='2',pages=1,total=len(rows),lastupdated='2025-12-20'),rows]
+            return c.json.dumps(data).encode()
+        rows=[dict(date=str(y),indicator=dict(id=card['code'],value=card['metric']),
+                   countryiso3code='KOR',value=40+y-2000) for y in range(2000,2021)]
+        with patch.object(feeds,'get',side_effect=fetch):
+            item=feeds.chart(card)
+            self.assertEqual(len(build_story(item,item['facts'])['bars']),2)
+            for k,bad in [('License_Type','CC BY-NC'),('IndicatorName','other')]:
+                with patch.dict(fields,{k:bad}):
+                    with self.assertRaises(Skip):feeds.chart(card)
+            for k,bad in [('countryiso3code','PRK'),('value',101),('value',-5),('value',float('nan'))]:
+                with patch.dict(rows[0],{k:bad}):
+                    with self.assertRaises(Skip):feeds.chart(card)
+
+    def test_reject_wrong_medal_sum_and_exclude_youth(self):
+        from . import feeds
+        s=next(x for x in feeds.CLIPS if x['kind']=='sport')
+        name=s['sport']
+        header=f'<h1>Republic of Korea in {name}</h1>'
+        tables=''.join(f'<h2>{year} Winter {what}Olympics</h2><table><tr><td></td><td>K</td><td>1</td><td>Gold</td></tr></table>'
+                     for year,what in ((1992,''),(1994,''),(2016,'Youth ')))
+        html=f'<h2>Medals by sport</h2><h3>Olympic Games</h3><table><tr><td>{name}</td><td>2</td><td>0</td><td>0</td><td>2</td></tr></table>'
+        def get(url):return (html if url==feeds.OLY else header+tables).encode()
+        with patch.object(feeds,'get',side_effect=get):
+            self.assertIn('1992~1994',feeds.sport(s)['title'])
+            html=html.replace('>2<','>3<')
+            with self.assertRaises(Skip):feeds.sport(s)
+
+    def test_commons_must_match_licence_url(self):
+        item=dict(id=9,page='https://commons.wikimedia.org/?curid=9',role='한국',attribution='작가',
+                  sha256='a'*64,provider='commons',original='https://upload.wikimedia.org/wikipedia/commons/a/a.jpg',
+                  license='CC BY 4.0',license_url='https://creativecommons.org/licenses/by/4.0/')
+        desc='작가 '+item['page']+' '+item['license']+' '+item['license_url']
+        self.assertTrue(c.valid_photo(item,'한국',desc,'food'))
+        self.assertFalse(c.valid_photo(item,'한국',desc,'history'))
+        self.assertFalse(c.valid_photo(dict(item,license='CC BY-NC'),'한국',desc,'food'))
+        self.assertFalse(c.valid_photo(item,'한국',desc.replace('작가',''),'food'))

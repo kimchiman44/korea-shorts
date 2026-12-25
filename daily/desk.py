@@ -23,12 +23,16 @@ def build_story(data,facts):
               {int(i):v for i,v in data.get('graph',{}).items()},STYLES[category])
     ep.update(sources=facts,category=category,tags=[data['topic'],LABELS[category],data['tag']],
               credit_label=data['label'],labels={int(i):v for i,v in data.get('labels',{}).items()},
-              photo_order=data.get('order'),angle=fingerprint(data.get('angle',data['topic'])))
+              bars=data.get('bars',{}),photo_order=data.get('order') if data.get('pins') else None,angle=fingerprint(data.get('angle',data['topic'])))
     for i,ix in data.get('sourceAt',{}).items():ep['beats'][int(i)][4]=ix
     validate(ep)
     return ep
 
 def check_sources(data):
+    if data.get('kind') in ('sport','wdi'):
+        facts=data['facts']
+        if not facts or any(f['status']!='matched' or not f['terms'] for f in facts):raise Skip('structured evidence')
+        return facts
     facts=[]
     for src in data['sources']:
         report=verify(src)
@@ -47,19 +51,26 @@ def pinned(pins):
     if set(results)!=set(pins):raise Skip('changed image or rights')
     return [results[k] for k in pins]
 
-def originals(rows,topic):
+def originals(rows,topic,directed=False):
     from PIL import Image
-    saved=[];seen=set()
+    saved=[];seen=set();thumbs=[]
     for m in rows:
         if m['sha1'] in seen:continue
         if m['duration'] or m['width']*m['height']>64_000_000:continue
         if not re.search(r'\.(?:jpe?g|png)$',m['original'],re.I):continue
         if any(x in m['title']+m['attribution'] for x in '<>'):continue
+        if not directed and len((m['title']+m['attribution']).encode())>228:continue
         try:
             file=commons.local(m)
             with Image.open(file) as img:
                 if sorted(img.size)!=sorted([m['width'],m['height']]):continue
                 img.verify()
+            with Image.open(file) as im:
+                import numpy as np
+                im.draft('RGB',(144,144))
+                sample=np.array(im.convert('RGB').resize((28,28)),dtype=np.float32)
+                if not directed and any(np.mean(np.abs(sample-old))<6 for old in thumbs):continue
+                thumbs.append(sample)
         except (OSError,ValueError,requests.RequestException) as e:
             if getattr(getattr(e,'response',None),'status_code',None)==429:raise Skip('rate limit')
             continue
@@ -73,7 +84,7 @@ def prepare(data):
     try:
         ep=build_story(data,check_sources(data))
         rows=pinned(data['pins']) if data.get('pins') else discover(data)
-        assets=originals(rows,ep['topic'])
+        assets=originals(rows,ep['topic'],bool(data.get('pins')))
         if ep['photo_order'] and set(ep['photo_order'])!={m['id'] for m in assets}:
             raise Skip('shot missing')
         return ep,assets
@@ -84,13 +95,14 @@ def prepare(data):
 def discover(data):
     pool={}
     for query,include in data['queries']:
-        result=commons.call(generator='search',gsrnamespace=6,gsrlimit=48,
+        result=commons.call(generator='search',gsrnamespace=6,gsrlimit=40,
+            iiextmetadatafilter='Artist|LicenseShortName|LicenseUrl|Restrictions|Attribution|Categories|Credit|Copyrighted',
             gsrsearch=query+' incategory:"CC-BY-2.0|CC-BY-4.0|CC-BY-3.0|CC-Zero|KOGL Type 1" filetype:bitmap')
         for row in result:
             try:m=commons.approved(row)
             except (KeyError,ValueError,IndexError):continue
             if not re.search(include,m['title'],re.I) or re.search(
-                r'\bmap\b|poster|diagram|logo|CGI|render|stamp|replica|screenshot|portrait|museum exhibit|mini car|illustration|doll|figurine|advertisement|comic|North Korea|Pyongyang|Medal ceremony|podium|autograph|signed|mascot|cosplay|(?:^| )toy |공연 포스터',m['title'],re.I):
+                r'\bmap\b|poster|diagram|logo|CGI|render|stamp|replica|screenshot|portrait|museum|mini car|leaflet|COVID|document|formulaire|notice|brochure|photocopy|event poster|signboard|infographic|chart|monument|GPS navigation|file:?book|affûteur|patins de short|ceremony|memorial|illustration|doll|figurine|advertisement|comic|North Korea|Pyongyang|Medal ceremony|podium|autograph|signed|mascot|cosplay|(?:^| )toy |공연 포스터',m['title'],re.I):
                 continue
             if m['duration'] or m['sha1'] in pool:continue
             pool[m['sha1']]=m
