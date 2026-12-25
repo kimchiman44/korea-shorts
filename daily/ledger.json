@@ -47,6 +47,12 @@
    "category": "nature",
    "state": "confirmed",
    "topic": "e27bab6701c50cb39f9aebb3"
+  },
+  "2027-01-17T20:00:00+09:00": {
+   "angle": "b19cdbe177a70232bcb7f6d5",
+   "category": "technology",
+   "state": "pending",
+   "topic": "b19cdbe177a70232bcb7f6d5"
   }
  },
  "version": 1
