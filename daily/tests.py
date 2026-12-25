@@ -21,6 +21,8 @@ class Scheduling(unittest.TestCase):
         self.assertEqual(c.choose(now,set())[0][11:16],'12:30')
         used={str(now.date())+'T'+h+':00+09:00' for h in ['06:00','10:30','16:00']}
         self.assertEqual(c.choose(now,used)[0][:10],'2027-01-19')
+        used.pop()
+        self.assertEqual(c.choose(now,used)[1][:10],'2027-01-19')
 
     def test_experiment(self):
         names={str(i):'brisk' if i<3 else 'story' for i in range(6)}
@@ -42,7 +44,7 @@ class Scheduling(unittest.TestCase):
             return 'sha'
         with patch.object(c,'validate',return_value=({'topic':'안양','variant':'story'},
                    {'title':'돌기둥','description':'설명'},c.Path(__file__))), \
-             patch.object(c,'inventory',return_value=(set(),set(),set(),{},{})), \
+             patch.object(c,'inventory',return_value=(set(),set(),set(),{},{},set())), \
              patch.object(c,'ledger',return_value=('sha',saved)), \
              patch.object(c,'save',side_effect=save),patch.object(c.dt,'datetime',wraps=dt.datetime) as clock, \
              patch.object(c,'request',side_effect=['https://www.googleapis.com/upload/youtube/v3/videos?id=1',
@@ -59,3 +61,41 @@ class Scheduling(unittest.TestCase):
             ep,_=feature(dict(content=v[2],ccbaMnm1='우리 유산',key=k,ccmaName='사적',
                               url='https://test',page='https://test'))
             self.assertGreaterEqual(len(ep['beats']),15)
+
+    def test_dynamic_story_is_grounded(self):
+        from .explore import auto, korean
+        self.assertEqual(korean(1993),'천구백구십삼')
+        info=dict(ccbaMnm1='새봄 마을 고택',ccmaName='국가민속문화유산',ccbaAsdt='19720402',
+            key='1483500210000',url='https://e',page='https://e',ccbaQuan='1동',ccceName='조선시대',
+            content='기단을 만들었다. 앞면 3칸·옆면 5칸으로 구성하였다. '+'가나다 '*42)
+        ep=auto(info)
+        self.assertIn('정면 세 칸에',[b[0] for b in ep['beats']])
+        self.assertIn('앞면 3칸·옆면 5칸',ep['sources'][0]['terms'])
+        with self.assertRaises(Skip):auto(dict(info,content='알 수 없는 자료입니다.'*20))
+        with self.assertRaises(Skip):auto(dict(info,ccbaMnm1='서울 숭례문'))
+
+    def test_matching_uses_related_subjects(self):
+        from .matching import matches
+        self.assertGreater(matches('갯돌은 왜 둥글까요','몽돌해안'),matches('갯돌은 왜 둥글까요','나무'))
+        self.assertGreater(matches('방풍림','원림'),0)
+
+    def test_licence_rows_must_pair(self):
+        from .heritage import photos
+        from xml.etree.ElementTree import fromstring
+        row=dict(key='1234567890123',params={},ccbaMnm1='기둥')
+        root=fromstring('<r><ccbaMnm1>기둥</ccbaMnm1><imageUrl>a</imageUrl></r>')
+        with patch('daily.heritage.xml',return_value=(root,'https://test')):
+            with self.assertRaisesRegex(Skip,'unpaired'):photos(row)
+        for code in ('D/F','B/F','C','F',''):
+            root=fromstring('<r><ccbaMnm1>기둥</ccbaMnm1>'+(
+                f'<imageUrl>https://www.khs.go.kr/unisearch/images/x/a.jpg</imageUrl><imageNuri>{code}</imageNuri><ccimDesc>기둥</ccimDesc>'*10)+'</r>')
+            with patch('daily.heritage.xml',return_value=(root,'https://test')):
+                with self.assertRaisesRegex(Skip,'licensed'):photos(row)
+
+    def test_uploaded_time_must_be_verified(self):
+        slot='2027-01-15T08:00:00+09:00'
+        info=dict(items=[dict(snippet={'channelId':c.CHANNEL},status=dict(
+            privacyStatus='private',publishAt='2027-01-14T23:00:00Z',uploadStatus='processed'))])
+        with patch.object(c,'yt',return_value=info),patch.object(c.time,'sleep'):
+            c.status('token','v',slot)
+            with self.assertRaises(c.Closed):c.status('token','v','2027-01-15T20:00:00+09:00')

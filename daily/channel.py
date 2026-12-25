@@ -50,7 +50,7 @@ def request(url,method='GET',token='',body=None,headers=None,label='API',session
             time.sleep(3)
 
 def auth():
-    raw=os.environ.pop('YOUTUBE_OAUTH','')
+    raw=os.environ.get('YOUTUBE_OAUTH','')
     check(raw,'YOUTUBE_OAUTH missing')
     cfg=json.loads(raw)
     check(set(cfg)=={'client_id','client_secret','refresh_token'} and all(cfg.values()),'OAuth format')
@@ -74,7 +74,7 @@ def parse(s):
 
 def inventory(token):
     playlist=channel(token)
-    slots=set(); topics=set(); titles=set(); variants={}; durations={}; page=''
+    slots=set(); topics=set(); titles=set(); variants={}; durations={}; page=''; completed=set()
     for _ in range(100):
         params=dict(playlistId=playlist,part='contentDetails',maxResults=50)
         if page:params['pageToken']=page
@@ -90,7 +90,10 @@ def inventory(token):
                 elif st.get('privacyStatus')=='public':slots.add(parse(sn['publishedAt']).isoformat())
                 titles.add(fingerprint(sn['title']))
                 for tag in sn.get('tags',[]):
-                    if re.fullmatch('kd-[0-9a-f]{24}',tag):topics.add(tag[3:])
+                    if re.fullmatch('kd-[0-9a-f]{24}',tag):
+                        topics.add(tag[3:])
+                        if st.get('publishAt') and st.get('uploadStatus')=='processed':
+                            completed.add((parse(st['publishAt']).isoformat(),tag[3:]))
                     if tag in ('kd-style-story','kd-style-brisk'):variants[it['id']]=tag[9:]
                 if st.get('privacyStatus')=='public':
                     match=re.fullmatch(r'PT(?:(\d+)M)?(?:(\d+)S)?',it['contentDetails']['duration'])
@@ -100,7 +103,7 @@ def inventory(token):
         page=result.get('nextPageToken')
         if not page:break
     else:raise Closed('Inventory pagination incomplete')
-    return slots,topics,titles,variants,durations
+    return slots,topics,titles,variants,durations,completed
 
 def infer(rows,variants,durations):
     # A bounded experiment, not a causal claim. Give each film one vote.
@@ -138,9 +141,11 @@ def windows(now):
 
 def choose(now,occupied):
     free=[]
+    occupied=set(occupied)
     for slot in windows(now):
         same=[v for v in occupied if v[:10]==slot[:10]]
         if len(same)>=3 or any(abs((parse(v)-parse(slot)).total_seconds())<1800 for v in same):continue
+        occupied.add(slot)
         free.append(slot)
         if len(free)==3:break
     return free
@@ -157,9 +162,19 @@ def save(sha,slots):
                  sha=sha,content=base64.b64encode(data).decode())
     return request(STATE,'PUT',token=os.environ['GH_STATE'],body=payload,label='Write ledger')['content']['sha']
 
-def plan(token,now,preview=False):
-    slots,topics,titles,variants,durations=inventory(token)
-    _,book=ledger()
+def plan(token,now):
+    slots,topics,titles,variants,durations,completed=inventory(token)
+    sha,book=ledger()
+    updated=False
+    for slot,entry in book.items():
+        if entry['state']=='pending':
+            if (slot,entry['topic']) in completed:
+                entry['state']='confirmed'
+                updated=True
+            else:
+                print('::warning::Unconfirmed upload held for review, not resending:',slot)
+    if updated and os.environ.get('PUBLISH')=='true':save(sha,book)
+    recent=[book[k].get('angle','') for k in sorted(book)[-6:]]
     for v in book.values():topics.add(v['topic'])
     free=choose(now,slots|set(book))
     pick=learn(token,now.date(),variants,durations)
@@ -171,7 +186,7 @@ def plan(token,now,preview=False):
         style=(other if j==now.toordinal()%3 else pick) if pick else ['story','brisk'][(j+(parse(slot).date()-START).days)%2]
         items.append(dict(slot=slot,variant=style))
     WORK.mkdir(exist_ok=True)
-    (WORK/'plan.json').write_text(json.dumps(dict(tasks=items,topics=sorted(topics),titles=sorted(titles))),encoding='utf8')
+    (WORK/'plan.json').write_text(json.dumps(dict(tasks=items,topics=sorted(topics),titles=sorted(titles),angles=recent)),encoding='utf8')
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('count='+str(len(items)),file=f)
 
@@ -189,6 +204,7 @@ def validate(folder):
     check(meta['handle']=='@한국의발견스토리' and 0<len(meta['title'])<=95 and
           0<len(meta['description'].encode())<=5000,'Invalid metadata')
     src=read(folder/'sources.json')
+    check(item['topic'] in meta['description'] and src['episode']=='90_k'+item['key'],'Topic mismatch')
     check(src['facts'] and all(x['status']=='matched' and x['terms'] for x in src['facts']),'Evidence missing')
     check(len(src['media'])>=7 and all(a['role']==item['topic'] and a['code'] in ('A','A/F')
          and a['license']=='KOGL Type 1' and a['original'] in meta['description'] and a['attribution']
@@ -213,7 +229,7 @@ def status(token,video,slot):
 def upload(token,slot,folder):
     item,meta,path=validate(folder)
     topic=fingerprint(item['topic']);title=fingerprint(meta['title'])
-    slots,topics,titles,_,_=inventory(token)
+    slots,topics,titles,_,_,_=inventory(token)
     sha,book=ledger()
     now=dt.datetime.now(KST)
     check(slot in choose(now,slots|set(book)),'Slot unavailable or too close')
@@ -232,7 +248,9 @@ def upload(token,slot,folder):
           and u.path.startswith('/upload/youtube/'),'Unexpected upload host')
     # Transaction fence immediately before the single media PUT. An ambiguous
     # response must never be retried blindly, even after the runner disappears.
-    book[slot]=dict(topic=topic,state='pending')
+    angle=item.get('angle','')
+    check(not angle or re.fullmatch('[0-9a-f]{24}',angle),'Bad angle fingerprint')
+    book[slot]=dict(topic=topic,state='pending',angle=angle)
     sha=save(sha,book)
     result=request(location,'PUT',token,path.read_bytes(),{'Content-Type':'video/mp4'},
                    label='Send video',session='stream')
@@ -246,9 +264,8 @@ def main():
     check(os.environ.get('GITHUB_REPOSITORY')==REPO and os.environ.get('GITHUB_REF')=='refs/heads/main',
           'Authorized repository and branch required')
     command=sys.argv[1]
-    token=auth()
     if command=='plan':
-        plan(token,dt.datetime.now(KST))
+        plan(auth(),dt.datetime.now(KST))
     elif command=='publish':
         check(os.environ.get('GITHUB_EVENT_NAME') in ('workflow_dispatch','schedule')
               and os.environ.get('PUBLISH')=='true','Publishing disabled')
@@ -257,7 +274,7 @@ def main():
         for i,task in enumerate(tasks):
             folder=WORK/str(i)
             if not (folder/'delivery.json').is_file():raise Closed('Missing completed video')
-            upload(token,task['slot'],folder)
+            upload(auth(),task['slot'],folder)
     else:raise Closed('Bad command')
 
 if __name__=='__main__':

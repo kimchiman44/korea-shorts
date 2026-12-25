@@ -11,6 +11,7 @@ BASE = 'https://www.khs.go.kr/cha/Search'
 LICENCE = 'https://www.kogl.or.kr/info/licenseType1.do'
 _LAST = 0
 LISTS = {}
+PUBLIC = requests.Session()
 
 class Skip(ValueError):
     """Candidate is not adequate for unattended delivery."""
@@ -21,7 +22,7 @@ def get(url, maximum):
         time.sleep(max(0, _LAST + .55 - time.monotonic()))
         _LAST = time.monotonic()
         try:
-            with requests.get(url, headers={'User-Agent':UA}, timeout=(8,20),
+            with PUBLIC.get(url, headers={'User-Agent':UA}, timeout=(8,20),
                               allow_redirects=False, stream=True) as r:
                 if r.status_code == 429:
                     raise RuntimeError('Source rate limit. Stop production.')
@@ -67,16 +68,18 @@ def record(row):
 
 def evidence(info,terms,claim):
     corpus=normalize(' '.join(v for k,v in info.items() if k in
-        ('ccbaMnm1','content','ccbaAsdt','ccmaName','ccceName','scodeName','mcodeName')))
+        ('ccbaMnm1','content','ccbaAsdt','ccmaName','ccceName','ccbaQuan','scodeName','mcodeName')))
     if not terms or not all(t and normalize(t) in corpus for t in terms):
         raise Skip('evidence changed')
     return dict(name='국가유산청 · '+info['ccbaMnm1'],url=info['page'],api=info['url'],
                 claim=claim,terms=terms,checked=now(),status='matched',missing=[])
 
-def photos(info, preferred=()):
+def photos(info, preferred=(),keywords=()):
+    from .matching import rank
     tree,api=xml('ImageOpenapi',info['params'])
     key=info['key']
-    if tree.findtext('ccbaCpno',key)!=key:raise Skip('image record mismatch')
+    if (tree.findtext('ccbaCpno',key)!=key or tree.findtext('ccbaMnm1','').strip()!=info['ccbaMnm1']
+        or any(tree.findtext(k)!=v for k,v in info['params'].items())):raise Skip('image record mismatch')
     fields=[tree.findall('.//'+s) for s in ('imageUrl','imageNuri','ccimDesc')]
     if not fields[0] or len(set(map(len,fields)))!=1:raise Skip('unpaired media')
     rows={}
@@ -85,13 +88,15 @@ def photos(info, preferred=()):
         label=' '.join((desc.text or '').split())
         if license_code.text not in ('A','A/F'):continue
         if not re.fullmatch(r'https://www\.khs\.go\.kr/unisearch/images/[a-zA-Z0-9_/-]+\.jpg',link,re.I):continue
-        if not label or re.search('[<>]|무단|저작권|소장자|제공자|복원상상|상상도|복원도|조감도',label):continue
+        if not label or re.search('[<>]|무단|저작권|소장자|제공자|복원상상|상상도|복원도|조감도|관리사무실|안내판|매표소|주차장',label):continue
         rows[pos]=(link,label,license_code.text)
     if len(rows)<7:raise Skip('insufficient licensed photos')
-    order=list(preferred)+sorted((i for i in rows if i not in preferred),
-                                 key=lambda i:('촬영' not in rows[i][1],-i))
+    if not preferred and len(rows)<10 and not any('촬영' in v[1] for v in rows.values()):
+        raise Skip('sparse gallery')
+    order=list(preferred)+[i for i in rank(rows,info,keywords) if i not in preferred]
     assets=[]; hashes=[]
-    for idx in order[:24]:
+    for n,idx in enumerate(order[:24]):
+        if n>=9 and not preferred and len(assets)<2:break
         if idx not in rows:continue
         link,label,code=rows[idx]
         uid='k'+key+'_'+str(idx)

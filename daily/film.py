@@ -8,8 +8,9 @@ from studio.base import write, read, digest, require
 from studio.produce import package, storyboard, mix, audit
 from studio.graphics import txt, fit, ease
 from studio.voice import narrate
-from .heritage import photos, record, items, Skip
-from .scripts import FEATURES, feature
+from .heritage import Skip
+
+from .matching import arrange
 
 def camera(original,a,s,p):
     rgb,xy=original(a,s,p)
@@ -57,9 +58,16 @@ def cut(ep,scenes,assets,variant):
         '1333700060000':[11,3,0,10,11,4,12,1,3,13,0,14,2,12,1,4,10,11],
         '1123100040000':[13,54,39,23,75,11,9,10,65,23,39,54,13,70,68,70,65,75,13],
         '1333400120000':[25,3,48,46,44,28,3,44,45,25,51,46,53,27,52,51,52,45,48]}
+    directed.update({
+        '1353600030000':[10,12,13,11,10,11,13,10,12,16,18,14,17,12,11,19,20,13],
+        '1113802900000':[36,40,26,39,41,24,23,24,38,37,36,39,41,26,35,40,39,36],
+        '1353800850000':[20,19,15,31,17,18,30,29,28,27,19,17,15,20,30,18,31,15]})
     if key in directed:
         order=['k'+key+'_'+str(j) for j in directed[key]]
         if not set(order)<=set(seq):raise Skip('shot changed')
+    else:
+        order=arrange(ep,assets,scenes)
+        if len(set(order))<7:raise Skip('insufficient visual variety')
     storyboard(ep,scenes,dict(order=order[:len(scenes)]))
     for i,s in enumerate(scenes):
         s.update(label='',fx='',effect='',callout=ep['graphics'].get(i,''))
@@ -68,6 +76,8 @@ def cut(ep,scenes,assets,variant):
         if i in (2,10):s['label']=ep['topic']
         if i>=len(seq):
             s['camera'][0]=.37 if i%2 else .635
+        if key=='1353600030000' and i in (2,12,17):
+            s['panorama']=True
         if key=='1123100040000':
             s['camera'][0]=.50
             if i in (8,9,13,14,15,17):s['camera'][2:]=[1.04,1.17]
@@ -76,6 +86,10 @@ def cut(ep,scenes,assets,variant):
         if key=='1333700060000' and i in (4,8):
             s['label']='경주 황룡사지  ·  목탑터'
         if key=='1333700060000' and i==4:s['diagram']=True
+        if key not in directed:
+            if i==len(scenes)-1:s['camera']=[.50,.464,1.14,1.025]
+            if i in (2,10):s['label']=ep['topic']+' · 자료 화면'
+            if s['callout']:s['label']=ep['topic']+' · '+ep['tags'][1]
         s['drift']=(.046 if variant=='story' else .068)*(-1 if i%2 else 1)
         s['transition']='fade' if i in (3,10,15) and variant=='story' else ''
 
@@ -90,6 +104,9 @@ def make(folder,ep,assets,variant):
             sc=narrate(ep,folder,'F1')
             seconds=sc[-1]['end']
         except ValueError as err:
+            if 'invalid phrase audio' in str(err) or 'TTS missing' in str(err):
+                speed=max(.91,speed-.075)
+                continue
             if 'Review duration' not in str(err):raise
             seconds=float(str(err).split()[-1][:-1])
         n=len(ep['beats'])
@@ -110,12 +127,5 @@ def make(folder,ep,assets,variant):
           qa['errors'],qa['warnings'],flush=True)
     if not qa['passed'] or qa['warnings']:raise Skip('quality')
     for f in ('voice.wav','mix.wav'):(folder/f).unlink(missing_ok=True)
-    write(folder/'delivery.json',dict(topic=ep['topic'],key=ep['id'][4:],variant=variant,
+    write(folder/'delivery.json',dict(topic=ep['topic'],key=ep['id'][4:],variant=variant,angle=ep.get('angle',''),
           sha256=digest(folder/'film.mp4')))
-
-def launch(key,path,variant):
-    kind=12 if key=='1123100040000' else 13
-    row=next(r for r in items(kind) if r['ccbaCpno']==key)
-    info=record(row)
-    ep,order=feature(info)
-    make(path,ep,photos(info,order),variant)

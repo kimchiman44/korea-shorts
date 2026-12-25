@@ -1,6 +1,9 @@
 name: Korea Discovery Daily
 run-name: "한국의 발견 · ${{ github.event_name }} · ${{ (github.event_name == 'schedule' || inputs.publish) && '제작 및 예약' || '점검' }}"
 on:
+  schedule:
+    - cron: '40 11 * * *'
+    - cron: '17 13 * * *'
   workflow_dispatch:
     inputs:
       publish:
@@ -22,7 +25,7 @@ jobs:
   daily:
     if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/heads/main' && !github.event.repository.private && vars.SHORTS_PAUSED != 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 110
+    timeout-minutes: 85
     permissions:
       contents: write
     env:
@@ -43,26 +46,28 @@ jobs:
           YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
           GH_STATE: ${{ github.token }}
         run: python -I daily/channel.py plan
+      - name: Compile the daily engine
+        run: python -m compileall -q daily
       - name: Install tools
-        if: steps.plan.outputs.count != '0'
+        if: steps.plan.outputs.count != '0' && github.event_name != 'push'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libsndfile1
           python -m venv .venv
           .venv/bin/python -m pip install --quiet --no-cache-dir -r studio/requirements.txt
       - name: Test and render on hosted Linux
-        if: steps.plan.outputs.count != '0'
+        if: steps.plan.outputs.count != '0' && github.event_name != 'push'
         run: |
           .venv/bin/python -m unittest studio.tests daily.tests
           .venv/bin/python -u -m daily.batch
       - name: Upload only new QA-approved videos and verify scheduled times
-        if: steps.plan.outputs.count != '0' && env.PUBLISH == 'true'
+        if: steps.plan.outputs.count != '0' && github.event_name != 'push' && env.PUBLISH == 'true'
         env:
           YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
           GH_STATE: ${{ github.token }}
         run: python -I daily/channel.py publish
       - name: Keep review files only
-        if: always() && steps.plan.outputs.count != '0'
+        if: always() && github.event_name != 'push' && steps.plan.outputs.count != '0'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: delivery-checks-${{ github.run_id }}-${{ github.run_attempt }}
