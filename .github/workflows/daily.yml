@@ -11,6 +11,10 @@ on:
         type: boolean
         required: true
         default: false
+      extra_day:
+        description: '수동 실행에 한해 하루 더 앞서 빈자리 세 개까지 확인'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -32,6 +36,7 @@ jobs:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '2'
       PYTHONUTF8: '1'
+      EXTRA_DAY: ${{ inputs.extra_day == true }}
       PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

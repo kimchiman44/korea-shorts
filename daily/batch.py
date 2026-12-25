@@ -1,12 +1,15 @@
 """Render with no channel credentials. Only complete, validated directories enter the queue."""
 import shutil
 from datetime import date
-from itertools import chain
 from .channel import WORK, read, fingerprint, validate
 from .heritage import Skip, record, photos
 from .film import make
 from .scripts import feature, FEATURES
 from .explore import candidates, auto
+from .desk import SEEDS, prepare
+from .channel import CLOCKS,SECTIONS
+from collections import Counter
+
 
 def starters():
     # The accession numbers are stable even if the catalogue is re-sorted.
@@ -21,55 +24,102 @@ def starters():
         yield dict(ccbaCpno=key,ccbaKdcd=kind,ccbaCtcd=region,ccbaMnm1=name,
                    ccbaAsno=f'{no:06d}0000000')
 
-def produce(i,task,topics,titles,lenses,seen):
+
+# Three different subjects a day, four contemporary fields equally represented in eight days.
+ROTATION=[
+    ('technology','food','sports'),('industry','nature','technology'),
+    ('food','sports','industry'),('sports','technology','history'),
+    ('food','industry','technology'),('sports','food','nature'),
+    ('industry','technology','sports'),('history','industry','food')]
+LAND={'history','nature'}
+
+def line_up(slot):
+    days=(date.fromisoformat(slot[:10])-date(2027,1,16)).days
+    row=ROTATION[days%len(ROTATION)]
+    shift=days//len(ROTATION)%3
+    return row[shift:]+row[:shift]
+
+def priority(slot,booked):
+    row=line_up(slot)
+    used={v for k,v in booked.items() if k[:10]==slot[:10]}
+    first=row[CLOCKS.index(slot[11:16])]
+    for name in dict.fromkeys((first,*(s for s in SECTIONS if s not in row and s not in LAND),*row,*SECTIONS)):
+        if name in used or (name in LAND and used&LAND):continue
+        yield name
+
+def seeds(category,when,topics):
+    for row in SEEDS.values():
+        if row['category']==category and fingerprint(row['topic']) not in topics:yield row
+
+def profiles(category,when,topics):
+    yield from seeds(category,when,topics)
+
+def history_candidates(category,when,topics):
+    for row in starters():
+        if ('nature' if row['ccbaKdcd']=='15' else 'history')==category:yield row
+    for row in candidates(when):
+        if ('nature' if row['ccbaKdcd'] in ('15','16') else 'history')==category:yield row
+
+def produce(i,task,topics,titles,lenses,seen,booked):
     folder=WORK/str(i)
     if folder.exists():raise RuntimeError('Dirty working directory')
     pending=WORK/f'review-{i}'
-    date_key=date.fromisoformat(task['slot'][:10])
-    rejections={}
-    tested=0
-    for row in chain(starters(),candidates(date_key)):
-        topic=fingerprint(row['ccbaMnm1'])
-        if topic in topics or topic in seen:continue
-        seen.add(topic)
-        tested+=1
-        if tested>110:break
-        try:
-            info=record(row)
-            if info['key'] in FEATURES:
-                ep,pref=feature(info)
-                lens=fingerprint('story'+info['key'])
-            else:
-                ep,pref=auto(info),[]
-                lens=fingerprint(ep['sources'][0]['terms'][3])
-                if lens in lenses:raise Skip('recent angle')
-            title=fingerprint(ep['title'])
-            if title in titles:raise Skip('existing title')
-            ep['angle']=lens
-            assets=photos(info,pref,ep['sources'][0]['terms'][3:])
-            make(pending,ep,assets,task['variant'])
-            validate(pending)
-            pending.rename(folder)
-            topics.add(topic)
-            titles.add(title)
-            lenses.add(lens)
-            print('Accepted after screening',tested,'records',flush=True)
-            return
-        except Skip as exc:
-            rejections[str(exc)]=rejections.get(str(exc),0)+1
-            if pending.is_dir():
-                # Failed media never carries a delivery receipt.
-                shutil.rmtree(pending)
-            if rejections.get('quality',0)>=3:break
-    print('Screened out',rejections,flush=True)
+    slot=task['slot']
+    when=date.fromisoformat(slot[:10])
+    rejections=Counter()
+    for category in priority(slot,booked):
+        land=category in LAND
+        options=(history_candidates if land else profiles)(category,when,topics)
+        tested=0
+        for row in options:
+            name=row['ccbaMnm1'] if land else row['topic']
+            topic=fingerprint(name)
+            if topic in topics or topic in seen:continue
+            seen.add(topic)
+            tested+=1
+            if tested>(56 if land else 7):break
+            try:
+                if land:
+                    info=record(row)
+                    if info['key'] in FEATURES:
+                        ep,pref=feature(info)
+                        lens=fingerprint('story'+info['key'])
+                    else:
+                        ep,pref=auto(info),[]
+                        lens=fingerprint(ep['sources'][0]['terms'][3])
+                        if lens in lenses:raise Skip('recent angle')
+                    ep['angle']=lens
+                    assets=photos(info,pref,ep['sources'][0]['terms'][3:])
+                else:
+                    if fingerprint(row['title']) in titles:raise Skip('existing title')
+                    if fingerprint(row.get('angle',row['topic'])) in lenses:raise Skip('recent angle')
+                    ep,assets=prepare(row)
+                title=fingerprint(ep['title'])
+                if title in titles:raise Skip('existing title')
+                print('Producing',category,ep['topic'],flush=True)
+                make(pending,ep,assets,task['variant'])
+                item,_,_=validate(pending)
+                if item['category']!=category:raise Skip('wrong section')
+                pending.rename(folder)
+                topics.add(topic);titles.add(title);lenses.add(ep['angle'])
+                booked[slot]=category
+                print('Accepted',category,slot,flush=True)
+                return
+            except Skip as exc:
+                rejections[str(exc)]+=1
+                if pending.is_dir():shutil.rmtree(pending)
+                if rejections['quality']>=3 or rejections['rate limit']:break
+        if rejections['quality']>=3 or rejections['rate limit']:break
+    print('Screened out',dict(rejections),flush=True)
     raise Skip('No qualified film. Do not publish.')
 
 def main():
     plan=read(WORK/'plan.json')
     topics=set(plan['topics']);titles=set(plan['titles'])
     lenses=set(plan.get('angles',[]));seen=set()
+    booked=dict(plan.get('booked',{}))
     for i,task in enumerate(plan['tasks']):
         print('Making',task['slot'],flush=True)
-        produce(i,task,topics,titles,lenses,seen)
+        produce(i,task,topics,titles,lenses,seen,booked)
 
 if __name__=='__main__':main()

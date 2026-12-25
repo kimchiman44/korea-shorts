@@ -62,7 +62,12 @@ def cut(ep,scenes,assets,variant):
         '1353600030000':[10,12,13,11,10,11,13,10,12,16,18,14,17,12,11,19,20,13],
         '1113802900000':[36,40,26,39,41,24,23,24,38,37,36,39,41,26,35,40,39,36],
         '1353800850000':[20,19,15,31,17,18,30,29,28,27,19,17,15,20,30,18,31,15]})
-    if key in directed:
+    if ep.get('photo_order'):
+        order=ep['photo_order']
+        if len(order)!=len(scenes) or set(order)!=set(seq):raise Skip('incomplete cut list')
+    elif ep.get('category'):
+        order=order[:len(scenes)]
+    elif key in directed:
         order=['k'+key+'_'+str(j) for j in directed[key]]
         if not set(order)<=set(seq):raise Skip('shot changed')
     else:
@@ -87,7 +92,17 @@ def cut(ep,scenes,assets,variant):
         if key=='1333700060000' and i in (4,8):
             s['label']='경주 황룡사지  ·  목탑터'
         if key=='1333700060000' and i==4:s['diagram']=True
-        if key not in directed:
+        if ep.get('category'):
+            category=ep['category']
+            s['label']=ep['labels'].get(i,ep['credit_label'] if i in (1,8,14) or category=='sports' else '')
+            if category=='sports':
+                s['camera'][0]=[.5,.47,.53,.5][i%4]
+                s['camera'][2:]=[1.02,1.085] if i%2 else [1.10,1.015]
+                if i in (1,5,10,15) and not s['callout']:s['panorama']=True
+            elif category=='food':
+                s['camera'][1]=.54 if i%3==1 else .48
+            elif i in (4,11,15) and not s['callout']:s['panorama']=True
+        elif key not in directed:
             if i==len(scenes)-1:s['camera']=[.50,.464,1.14,1.025]
             if i in (2,10):s['label']=ep['topic']+' · 자료 화면'
             if s['callout']:s['label']=ep['topic']+' · '+ep['tags'][1]
@@ -95,7 +110,9 @@ def cut(ep,scenes,assets,variant):
             if s['media'] in wide_seen:s.pop('panorama')
             else:wide_seen.add(s['media'])
         s['drift']=(.046 if variant=='story' else .068)*(-1 if i%2 else 1)
-        s['transition']='fade' if i in (3,10,15) and variant=='story' else ''
+        if ep.get('category') in ('sports','technology','industry') and i in (3,8,14):
+            s['transition']='wipe'
+        else:s['transition']='fade' if i in (3,10,15) and variant=='story' else ''
 
 def make(folder,ep,assets,variant):
     folder.mkdir(parents=True,exist_ok=True)
@@ -132,4 +149,5 @@ def make(folder,ep,assets,variant):
     if not qa['passed'] or qa['warnings']:raise Skip('quality')
     for f in ('voice.wav','mix.wav'):(folder/f).unlink(missing_ok=True)
     write(folder/'delivery.json',dict(topic=ep['topic'],key=ep['id'][4:],variant=variant,angle=ep.get('angle',''),
+          category=ep.get('category',ep['style']),
           sha256=digest(folder/'film.mp4')))

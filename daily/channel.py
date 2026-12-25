@@ -131,9 +131,32 @@ def learn(token,today,variants,durations):
         print('::warning::'+str(exc)+'; use balanced exploration')
         return ''
 
+SECTIONS=('technology','industry','food','sports','nature','history')
+
+def valid_photo(a,topic,description,category):
+    if a.get('role')!=topic or not a.get('attribution') or a['attribution'] not in description:
+        return False
+    if category in ('nature','history'):
+        return (a.get('code') in ('A','A/F') and a.get('license')=='KOGL Type 1'
+                and a.get('original','').startswith('https://www.khs.go.kr/unisearch/images/')
+                and a['original'] in description)
+    if category not in SECTIONS or a.get('provider')!='commons':return False
+    page='https://commons.wikimedia.org/?curid='+str(a.get('id'))
+    if (not isinstance(a.get('id'),int) or page!=a.get('page') or page not in description
+            or not a.get('original','').startswith('https://upload.wikimedia.org/wikipedia/commons/')
+            or not re.fullmatch('[0-9a-f]{64}',a.get('sha256',''))):return False
+    lic=a.get('license','');terms=a.get('license_url','')
+    if not terms or terms not in description or lic not in description:return False
+    if lic=='KOGL Type 1':return urlsplit(terms).hostname in ['www.kogl.or.kr','kogl.or.kr'] and '/info/licenseType1.do' in terms
+    if lic in ('CC0','CC0 1.0'):return terms=='https://creativecommons.org/publicdomain/zero/1.0/'
+    return bool(re.fullmatch(r'CC BY (?:2\.0|2\.5|3\.0|4\.0)',lic)
+                and terms.rstrip('/')=='https://creativecommons.org/licenses/by/'+lic.split()[-1])
+
 def windows(now):
     day=max(START,now.date())
-    while day<=now.date()+dt.timedelta(days=21):
+    # An operator can bring forward one day, without changing the normal rolling window.
+    extra=(os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch' and os.getenv('EXTRA_DAY')=='true')
+    while day<=now.date()+dt.timedelta(days=21+int(extra)):
         for clock in CLOCKS:
             stamp=dt.datetime.combine(day,dt.time.fromisoformat(clock),KST)
             if stamp>=now+dt.timedelta(hours=3):yield stamp.isoformat()
@@ -185,8 +208,9 @@ def plan(token,now):
         other='brisk' if pick=='story' else 'story'
         style=(other if j==now.toordinal()%3 else pick) if pick else ['story','brisk'][(j+(parse(slot).date()-START).days)%2]
         items.append(dict(slot=slot,variant=style))
+    booked={k:v.get('category','history') for k,v in book.items() if k[:10] in {s[:10] for s in free}}
     WORK.mkdir(exist_ok=True)
-    (WORK/'plan.json').write_text(json.dumps(dict(tasks=items,topics=sorted(topics),titles=sorted(titles),angles=recent)),encoding='utf8')
+    (WORK/'plan.json').write_text(json.dumps(dict(tasks=items,topics=sorted(topics),titles=sorted(titles),angles=recent,booked=booked)),encoding='utf8')
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('count='+str(len(items)),file=f)
 
@@ -206,9 +230,10 @@ def validate(folder):
     src=read(folder/'sources.json')
     check(item['topic'] in meta['description'] and src['episode']=='90_k'+item['key'],'Topic mismatch')
     check(src['facts'] and all(x['status']=='matched' and x['terms'] for x in src['facts']),'Evidence missing')
-    check(len(src['media'])>=7 and all(a['role']==item['topic'] and a['code'] in ('A','A/F')
-         and a['license']=='KOGL Type 1' and a['original'] in meta['description'] and a['attribution']
-         for a in src['media']),'Asset licence mismatch')
+    category=item.get('category')
+    check(category in SECTIONS and len({m['sha1'] for m in src['media']})>=7 and
+          all(valid_photo(a,item['topic'],meta['description'],category) for a in src['media']),
+          'Asset licence mismatch')
     path=folder/'film.mp4'
     check(path.is_file() and not path.is_symlink() and 100000<path.stat().st_size<220_000_000,'Invalid file')
     check(hashlib.sha256(path.read_bytes()).hexdigest()==item['sha256'],'Movie changed after QA')
@@ -235,9 +260,14 @@ def upload(token,slot,folder):
     check(slot in choose(now,slots|set(book)),'Slot unavailable or too close')
     check(topic not in topics and title not in titles and
           all(v['topic']!=topic for v in book.values()),'Duplicate video')
-    tags=['kd-'+topic,'kd-style-'+item['variant'],item['topic'],'한국의발견','Shorts']
+    category=item.get('category','history')
+    today=[v.get('category','history') for k,v in book.items() if k[:10]==slot[:10]]
+    if slot[:10]>='2027-01-16':
+        check(category not in today,'Category already scheduled today')
+        if category in ('nature','history'):check(not set(today)&{'nature','history'},'Heritage quota')
+    tags=['kd-section-'+category,'kd-'+topic,'kd-style-'+item['variant'],item['topic'],'한국의발견','Shorts']
     payload=dict(snippet=dict(title=meta['title'],description=meta['description'],tags=tags,
-                       categoryId='27',defaultLanguage='ko',defaultAudioLanguage='ko'),
+                       categoryId={'technology':'28','sports':'17'}.get(category,'27'),defaultLanguage='ko',defaultAudioLanguage='ko'),
                  status=dict(privacyStatus='private',publishAt=parse(slot).astimezone(UTC).isoformat().replace('+00:00','Z'),
                        selfDeclaredMadeForKids=False,containsSyntheticMedia=True))
     url='https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=resumable&notifySubscribers=false'
@@ -250,7 +280,7 @@ def upload(token,slot,folder):
     # response must never be retried blindly, even after the runner disappears.
     angle=item.get('angle','')
     check(not angle or re.fullmatch('[0-9a-f]{24}',angle),'Bad angle fingerprint')
-    book[slot]=dict(topic=topic,state='pending',angle=angle)
+    book[slot]=dict(topic=topic,state='pending',angle=angle,category=category)
     sha=save(sha,book)
     result=request(location,'PUT',token,path.read_bytes(),{'Content-Type':'video/mp4'},
                    label='Send video',session='stream')
