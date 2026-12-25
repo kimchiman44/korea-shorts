@@ -336,7 +336,8 @@ class Tribute(unittest.TestCase):
         self.assertLessEqual(set(TRADES),{s['code'] for s in markets.CATALOG})
         seen=set()
         for s in SPECIALS:
-            self.assertEqual(next(candidates(c.TRIBUTE_START,seen)),s)
+            day=c.TRIBUTE_START+dt.timedelta(days=s.get('from_day',0))
+            self.assertEqual(next(candidates(day,seen)),s)
             seen.add(c.fingerprint(s['topic']))
             ep=build_story(s,s['sources'])
             self.assertTrue(7<=len(s['pins'])<=11)

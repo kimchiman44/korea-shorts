@@ -151,7 +151,8 @@ def trades(when,topics):
 
 def candidates(when,topics):
     for d in SPECIALS:
-        if fingerprint(d['topic']) not in topics:yield d
+        if (when-TRIBUTE_START).days>=d.get('from_day',0) and fingerprint(d['topic']) not in topics:
+            yield d
     # Keep different story forms in circulation. The publisher also blocks
     # previously booked titles, subject IDs and recently used angles.
     streams=[careers(topics),trades(when,topics)]
