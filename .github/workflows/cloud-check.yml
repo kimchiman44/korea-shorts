@@ -1,0 +1,44 @@
+name: Korea Shorts cloud check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cloud-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'kimchiman44/korea-shorts' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read public sources
+        run: |
+          python - <<'PY'
+          import urllib.request as u
+          for site in ['https://www.khs.go.kr/cha/SearchKindOpenapiList.do?ccbaKdcd=11&pageIndex=1&pageUnit=3','https://www.khs.go.kr/unisearch/images/national_treasure/2685609.jpg','https://commons.wikimedia.org/w/api.php?action=query&format=json&titles=File:Example.jpg']:
+              try:
+                  req=u.Request(site,headers={'User-Agent':'KoreaShortsEditorial/3.0 (https://github.com/kimchiman44/korea-shorts)'})
+                  with u.urlopen(req,timeout=20) as r:
+                      print(site.split('/')[2],r.status,r.headers.get_content_type(),len(r.read()))
+              except Exception as e: print(site.split('/')[2],type(e).__name__,str(e)[:80])
+          PY
+      - name: Check Linux dependencies and F1
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1
+          python -m pip install -q --no-cache-dir -r studio/requirements.txt
+          python -m unittest studio.tests
+          python - <<'PY'
+          from studio.voice import install, phrase
+          install()
+          print('Supertonic F1 samples',len(phrase('우리나라의 새로운 이야기를 만나 보세요.',1.04,'F1')))
+          PY
