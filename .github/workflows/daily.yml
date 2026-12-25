@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: '아직 점검만 실행'
+        description: '검수에 통과한 새 쇼츠를 빈 시간에 예약'
         type: boolean
         required: true
         default: false
@@ -43,3 +43,38 @@ jobs:
           YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
           GH_STATE: ${{ github.token }}
         run: python -I daily/channel.py plan
+      - name: Install tools
+        if: steps.plan.outputs.count != '0'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet --no-cache-dir -r studio/requirements.txt
+      - name: Test and render on hosted Linux
+        if: steps.plan.outputs.count != '0'
+        run: |
+          .venv/bin/python -m unittest studio.tests daily.tests
+          .venv/bin/python -u -m daily.batch
+      - name: Upload only new QA-approved videos and verify scheduled times
+        if: steps.plan.outputs.count != '0' && env.PUBLISH == 'true'
+        env:
+          YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
+          GH_STATE: ${{ github.token }}
+        run: python -I daily/channel.py publish
+      - name: Keep review files only
+        if: always() && steps.plan.outputs.count != '0'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: delivery-checks-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 1
+          if-no-files-found: ignore
+          path: |
+            queue/*/qa.json
+            queue/*/QA.md
+            queue/*/contact.jpg
+            queue/*/thumbnail.jpg
+            queue/*/sources.json
+            queue/*/captions.srt
+            queue/*/script.txt
+            queue/*/description.txt
+            queue/*/title.txt
