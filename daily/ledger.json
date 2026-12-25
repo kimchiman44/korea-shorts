@@ -29,6 +29,12 @@
    "category": "industry",
    "state": "confirmed",
    "topic": "56f94bdc3764f4bdaf19b4b9"
+  },
+  "2027-01-17T08:00:00+09:00": {
+   "angle": "fab27a79204b44f842e0aaf3",
+   "category": "sports",
+   "state": "pending",
+   "topic": "fab27a79204b44f842e0aaf3"
   }
  },
  "version": 1
