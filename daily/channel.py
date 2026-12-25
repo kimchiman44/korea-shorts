@@ -152,20 +152,26 @@ def valid_photo(a,topic,description,category):
     return bool(re.fullmatch(r'CC BY (?:2\.0|2\.5|3\.0|4\.0)',lic)
                 and terms.rstrip('/')=='https://creativecommons.org/licenses/by/'+lic.split()[-1])
 
-def windows(now):
+def windows(now,book=None):
     day=max(START,now.date())
     # Manual previews can scan up to four weeks. The batch limit is still three.
     extra=(os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch' and os.getenv('EXTRA_DAY')=='true')
-    while day<=now.date()+dt.timedelta(days=28 if extra else 21):
+    last=now.date()+dt.timedelta(days=28 if extra else 21)
+    # A partially processed manual day can be completed by the next cron.
+    # Only the existing day is eligible, never an extra blank day.
+    next_day=last+dt.timedelta(days=1)
+    confirmed=sum(1 for k,v in (book or {}).items() if k[:10]==str(next_day) and v['state']=='confirmed')
+    if not extra and confirmed in (1,2):last=next_day
+    while day<=last:
         for clock in CLOCKS:
             stamp=dt.datetime.combine(day,dt.time.fromisoformat(clock),KST)
             if stamp>=now+dt.timedelta(hours=3):yield stamp.isoformat()
         day+=dt.timedelta(days=1)
 
-def choose(now,occupied):
+def choose(now,occupied,book=None):
     free=[]
     occupied=set(occupied)
-    for slot in windows(now):
+    for slot in windows(now,book):
         same=[v for v in occupied if v[:10]==slot[:10]]
         if len(same)>=3 or any(abs((parse(v)-parse(slot)).total_seconds())<1800 for v in same):continue
         occupied.add(slot)
@@ -199,7 +205,7 @@ def plan(token,now):
     if updated and os.environ.get('PUBLISH')=='true':save(sha,book)
     recent=[book[k].get('angle','') for k in sorted(book)[-6:]]
     for v in book.values():topics.add(v['topic'])
-    free=choose(now,slots|set(book))
+    free=choose(now,slots|set(book),book)
     pick=learn(token,now.date(),variants,durations)
     print('Channel verified. Available KST slots:', ', '.join(free) or 'none')
     items=[]
@@ -257,7 +263,7 @@ def upload(token,slot,folder):
     slots,topics,titles,_,_,_=inventory(token)
     sha,book=ledger()
     now=dt.datetime.now(KST)
-    check(slot in choose(now,slots|set(book)),'Slot unavailable or too close')
+    check(slot in choose(now,slots|set(book),book),'Slot unavailable or too close')
     check(topic not in topics and title not in titles and
           all(v['topic']!=topic for v in book.values()),'Duplicate video')
     category=item.get('category','history')
@@ -301,10 +307,21 @@ def main():
               and os.environ.get('PUBLISH')=='true','Publishing disabled')
         tasks=read(WORK/'plan.json')['tasks']
         check(len(tasks)<=3,'Batch limit')
+        count=0
         for i,task in enumerate(tasks):
             folder=WORK/str(i)
+            if not folder.exists() and (WORK/f'held-{i}').is_file():
+                print('::warning::No film cleared review for',task['slot'])
+                continue
             if not (folder/'delivery.json').is_file():raise Closed('Missing completed video')
-            upload(auth(),task['slot'],folder)
+            try:upload(auth(),task['slot'],folder)
+            except Closed as err:
+                if str(err)=='Begin insert HTTP 400 uploadLimitExceeded':
+                    print('::warning::YouTube upload limit. Slot stays open for the next eligible run:',task['slot'])
+                    return
+                raise
+            count+=1
+        check(count,'No finished videos')
     else:raise Closed('Bad command')
 
 if __name__=='__main__':

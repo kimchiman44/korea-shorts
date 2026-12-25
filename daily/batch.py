@@ -52,9 +52,25 @@ def seeds(category,when,topics):
         if row['category']==category and fingerprint(row['topic']) not in topics:yield row
 
 def profiles(category,when,topics):
-    from . import feeds
+    from . import feeds,markets
     yield from seeds(category,when,topics)
-    yield from feeds.candidates(category,when,topics)
+    days=(when-date(2027,1,16)).days
+    primary=feeds.candidates(category,when,topics)
+    if category=='sports':
+        events=feeds.events(when,topics)
+        streams=[events,primary] if days>9 and days%3==0 else [primary,events]
+    else:
+        # Rotate products and the preferred field for trade. Keep the first
+        # serviceable alternate accessible even after failed image searches.
+        exports=markets.options(category,when,topics)
+        countries=markets.regions(category,when,topics)
+        prefer=days>=4 and ('food','technology','industry')[days%3]==category
+        streams=[exports,primary,countries] if prefer else [primary,exports,countries]
+    while streams:
+        for it in streams[:]:
+            row=next(it,None)
+            if row is None:streams.remove(it)
+            else:yield row
 
 def history_candidates(category,when,topics):
     for row in starters():
@@ -77,9 +93,9 @@ def produce(i,task,topics,titles,lenses,seen,booked):
             name=row['ccbaMnm1'] if land else row['topic']
             topic=fingerprint(name)
             if topic in topics or topic in seen:continue
+            if tested>=(56 if land else 7):break
             seen.add(topic)
             tested+=1
-            if tested>(56 if land else 7):break
             try:
                 if land:
                     info=record(row)
@@ -127,8 +143,14 @@ def main():
     topics=set(plan['topics']);titles=set(plan['titles'])
     lenses=set(plan.get('angles',[]));seen=set()
     booked=dict(plan.get('booked',{}))
+    passed=0
     for i,task in enumerate(plan['tasks']):
         print('Making',task['slot'],flush=True)
-        produce(i,task,topics,titles,lenses,seen,booked)
+        try:
+            produce(i,task,topics,titles,lenses,seen,booked)
+            passed+=1
+        except Skip:
+            (WORK/f'held-{i}').write_text('held',encoding='utf8')
+    if not passed:raise Skip('No qualified film. Do not publish.')
 
 if __name__=='__main__':main()

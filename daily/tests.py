@@ -204,7 +204,8 @@ class NewSources(unittest.TestCase):
         self.assertFalse(c.valid_photo(dict(item,license='CC BY-NC'),'한국',desc,'food'))
         self.assertFalse(c.valid_photo(item,'한국',desc.replace('작가',''),'food'))
 
-    def test_skip_moves_to_next_source(self):
+    @patch('builtins.print')
+    def test_skip_moves_to_next_source(self,output):
         from tempfile import TemporaryDirectory
         from . import batch
         data=[dict(topic=k,title=k) for k in ('첫 후보','다음 후보')]
@@ -215,3 +216,82 @@ class NewSources(unittest.TestCase):
             with self.assertRaisesRegex(Skip,'No qualified film'):
                 batch.produce(0,{'slot':'2027-01-17T08:00:00+09:00'},set(),set(),set(),set(),{})
             self.assertEqual(attempt.call_count,2)
+
+    @patch.dict(c.os.environ,{'GITHUB_EVENT_NAME':'schedule','EXTRA_DAY':'false'})
+    def test_retry_partial_day_without_opening_an_empty_day(self):
+        now=c.parse('2026-12-26T20:40:00+09:00')
+        days=['2027-01-15','2027-01-16','2027-01-17']
+        slots=[d+'T'+h+':00+09:00' for d in days for h in c.CLOCKS]
+        finished={k:dict(state='confirmed') for k in slots[:-1]}
+        self.assertEqual(c.choose(now,set(slots[:-1]),finished),slots[-1:])
+        self.assertEqual(c.choose(now,set(slots[:6]),{}),[])
+        self.assertEqual(c.choose(now,set(slots),finished),[])
+
+    def test_refuse_an_unverified_market(self):
+        from . import markets as m
+        card=m.CATALOG[0]
+        names=dict(freq='A',reporter='EU27_2020',partner='KR',product=card['code'],flow='1',indicators='VALUE_IN_EUROS')
+        dim={k:dict(category=dict(index={v:0})) for k,v in names.items()}
+        dim['product']['category']['label']={card['code']:card['definition']}
+        dim['time']=dict(category=dict(index={str(t+2020):t for t in range(6)}))
+        packet=dict(source='ESTAT',extension=dict(id='DS-045409'),id=list(dim),size=[1]*6+[6],
+                    dimension=dim,value={str(i):1000000+i*120000 for i in range(6)})
+        packet['class']='dataset'
+        with patch.object(m,'get',side_effect=lambda u:c.json.dumps(packet).encode()):
+            self.assertEqual(m.figures(card,2025)[2][2025],1600000)
+            with self.assertRaises(Skip):m.figures(dict(card,code='12345678'),2025)
+            for k,v in [('reporter','KR'),('partner','CN'),('flow','2'),('indicators','QUANTITY')]:
+                with patch.dict(dim[k]['category'],{'index':{v:0}}):
+                    with self.assertRaises(Skip):m.figures(card,2025)
+
+    @patch('builtins.print')
+    def test_quota_stops_remaining_uploads_before_media_put(self,output):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp, patch.object(c,'WORK',c.Path(tmp)), \
+             patch.dict(c.os.environ,dict(GITHUB_REPOSITORY=c.REPO,GITHUB_REF='refs/heads/main',
+                        PUBLISH='true',GITHUB_EVENT_NAME='schedule')), \
+             patch.object(c.sys,'argv',['channel.py','publish']),patch.object(c,'auth',return_value='test'), \
+             patch.object(c,'upload',side_effect=c.Closed('Begin insert HTTP 400 uploadLimitExceeded')) as send:
+            tasks=[dict(slot='2027-01-17T'+t+':00+09:00') for t in c.CLOCKS]
+            (c.WORK/'plan.json').write_text(c.json.dumps(dict(tasks=tasks)))
+            (c.WORK/'held-0').touch()
+            for i in ('1','2'):
+                (c.WORK/i).mkdir()
+                (c.WORK/i/'delivery.json').touch()
+            c.main()
+            send.assert_called_once_with('test',tasks[1]['slot'],c.WORK/'1')
+
+    def test_pivot_requires_complete_eu_data_and_real_crossover(self):
+        from . import markets as m
+        from .desk import build_story
+        s=m.CATALOG[0]
+        dims=dict(freq='A',reporter='DE',partner='KR',product=s['code'],flow='1',indicators='VALUE_IN_EUROS',time='2025')
+        cat={k:dict(category=dict(index={v:0})) for k,v in dims.items()}
+        cat['product']['category']['label']={s['code']:s['definition']}
+        cat['reporter']['category']['index']={'DE':0,'FR':1,'CH':2}
+        cat['time']['category']['index']={str(2020+i):i for i in range(6)}
+        amounts=[5,4,3,2,2,2,1,1,2,3,4,4,6,6,2,1,1,1]
+        doc=dict(source='ESTAT',id=list(dims),extension=dict(id='DS-045409'),dimension=cat,
+                 size=[1,3,1,1,1,1,6],value={str(i):x*1000000 for i,x in enumerate(amounts)})
+        doc['class']='dataset'
+        with patch.object(m,'get',side_effect=lambda u:c.json.dumps(doc).encode()):
+            rows=list(m.pivots(s,2025))
+            self.assertEqual(len(rows),1)
+            self.assertEqual(set(rows[0]['facts'][0]['values']),{'DE','FR'})
+            ep=build_story(rows[0],rows[0]['facts'])
+            self.assertIn('2023년',ep['beats'][7][0])
+            del doc['value']['3']
+            self.assertEqual(list(m.pivots(s,2025)),[])
+
+    def test_mixed_pool_is_not_limited_to_seed_films(self):
+        from . import markets,feeds
+        from .desk import SEEDS
+        self.assertEqual(len({x['code'] for x in markets.CATALOG}),len(markets.CATALOG))
+        for s in markets.CATALOG:
+            self.assertTrue(c.re.fullmatch(r'\d{4}(?:\d\d)?',s['code']))
+            for q,regex in s['queries']:
+                self.assertTrue(q and regex)
+                c.re.compile(regex)
+        for name in ['technology','industry','food','sports']:
+            self.assertGreaterEqual(sum(r['category']==name for r in feeds.CLIPS),8)
+            self.assertTrue(any(r['category']==name for r in SEEDS.values()))

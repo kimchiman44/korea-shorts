@@ -20,7 +20,7 @@ NUM='영일이삼사오육칠팔구'
 
 @lru_cache(maxsize=80)
 def get(url):
-    if not (url.startswith(BANK) or url.startswith(OLY)):raise Skip('source domain')
+    if not (url.startswith(BANK) or url.startswith(OLY) or url.startswith('https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?')):raise Skip('source domain')
     r=requests.get(url,headers={'User-Agent':UA},timeout=(7,22),allow_redirects=False)
     if r.status_code!=200 or len(r.content)>3000000:raise Skip('no data')
     return r.content
@@ -101,19 +101,22 @@ def chart(s):
                 label=s['label']+' · 자료 화면',tag='한국통계',graph={i:f'{a} · {old}',j:f'{b} · {new}'},
                 bars={i:[a,b,x,y,old,new,0],j:[a,b,x,y,old,new,1]},facts=[f])
 
-def sport(s):
+def sport(s,event=None):
     url=OLY+'/sports/'+s['code']+'.1'
     raw=get(url)
     page=BeautifulSoup(raw,'html.parser')
     if page.h1.get_text(' ',strip=True)!='Republic of Korea in '+s['sport']:raise Skip('wrong sport')
-    tally={};year=None
+    tally={};year=None;detail={};event_name=''
     for tr in page.select('table tr'):
         heading=tr.find_previous('h2')
         if not heading:continue
         match=re.fullmatch(r'(\d{4}) (?:Summer|Winter) Olympics',heading.get_text(' ',strip=True))
         year=int(match[1]) if match else None
         cols=[td.get_text(' ',strip=True) for td in tr.find_all('td',recursive=False)]
+        if year and len(cols)==4 and cols[0]:event_name=cols[0]
         if year and len(cols)==4 and cols[3] in ('Gold','Silver','Bronze'):
+            if event and event_name==event[0]:
+                detail.setdefault(year,Counter())[cols[3]]+=1
             tally.setdefault(year,Counter())[cols[3]]+=1
     table=BeautifulSoup(get(OLY),'html.parser')
     row=[]
@@ -126,6 +129,8 @@ def sport(s):
     total=sum(tally.values(),Counter())
     if (len(row)!=5 or len(tally)<2 or list(map(int,row[1:]))!=
          [total['Gold'],total['Silver'],total['Bronze'],total.total()]):raise Skip('medal totals disagree')
+    if event:
+        return event_story(s,event,detail,raw,url,row)
     first=min(tally);last=max(tally)
     high=max(tally,key=lambda k:(tally[k].total(),k))
     if high==first and first==last:raise Skip('insufficient editions')
@@ -164,3 +169,46 @@ def candidates(section,when,topics):
             elif s['kind']=='story':yield s
         except (requests.RequestException,Skip,ValueError,KeyError,IndexError,TypeError,AttributeError,OverflowError):
             print('Source unavailable or inconsistent:',s['topic'],flush=True)
+
+# Distinct events with results in at least three Games. Do not claim a
+# consecutive record, a world ranking or a percentage of individual athletes.
+EVENTS={
+ 'STK':[('1,000 metres, Men','남자 천 미터'),('Relay, Women','여자 계주'),('1,500 metres, Women','여자 천오백 미터'),('Relay, Men','남자 계주')],
+ 'FEN':[('Sabre, Team, Men','남자 사브르 단체전'),('Épée, Individual, Men','남자 에페 개인전')],
+ 'BDM':[('Doubles, Women','여자 복식'),('Doubles, Mixed','혼합 복식'),('Doubles, Men','남자 복식'),('Singles, Women','여자 단식')],
+ 'TTE':[('Singles, Men','남자 단식'),('Doubles, Women','여자 복식'),('Doubles, Men','남자 복식')],
+ 'ARC':[('Individual, Recurve, Women','여자 리커브 개인전'),('Team, Recurve, Men','남자 리커브 단체전'),('Individual, Recurve, Men','남자 리커브 개인전')],
+ 'SSK':[('500 metres, Women','여자 오백 미터'),('1,000 metres, Men','남자 천 미터'),('500 metres, Men','남자 오백 미터')],
+ 'GAR':[('Vault, Men','남자 도마')],
+ 'HBL':[('Handball, Women','여자부')],
+ 'SWM':[('400 metres Freestyle, Men','남자 자유형 사백 미터')]}
+
+def event_story(s,event,detail,raw,url,row):
+    if len(detail)<3:raise Skip('insufficient editions for event')
+    start,end=min(detail),max(detail)
+    a,b=max(zip(sorted(detail),sorted(detail)[1:]),key=lambda pair:pair[1]-pair[0])
+    n=sum(c.total() for c in detail.values())
+    topic='한국 '+s['name']+' '+event[1]+' 올림픽 메달 간격'
+    begin=['다음 메달을 기다린 시간,',f'길게는 {b-a}년입니다.'] if b-a>=8 else [
+            f'{end-start}년의 시간 속에','메달은 몇 번 나왔을까요?']
+    parts=begin+['한국 '+s['name']+',',event[1]+' 이야기입니다.',
+            '이 세부 종목의 올림픽 기록에서','한국이 메달을 땄던 해만','시간 순으로 나열해 봤습니다.',
+            f'처음은 {start}년,',f'{end}년 대회까지','메달이 나온 대회는',f'모두 {len(detail)}번입니다.',
+            '메달과 다음 메달 사이가','가장 길었던 구간을 보면',f'{a}년에서 {b}년까지,',
+            f'{b-a}년 차이입니다.','이렇게 모은 한국의 메달은',f'모두 {n}개입니다.']
+    title=f'한국 {s["name"]} {event[1]}, 다음 올림픽 메달까지 가장 길었던 간격은?'
+    proof=source('Olympedia · 대한민국 '+s['name']+' 세부 종목별 결과',url,
+           [s['sport'],event[0],str(a),str(b)],f'{topic} 최대 {b-a}년, {start}~{end}년',raw,years=sorted(detail))
+    return dict(s,title=title,topic=topic,cover=[s['name']+' '+event[1],'메달 사이의 시간'],
+          tag='올림픽기록',script=narrate(parts),label='종목 예시 · 해외 경기 포함',
+          graph={7:f'{start}년',13:f'{a} → {b}',16:f'{n}개'},facts=[proof])
+
+def events(when,topics):
+    entries=[s for s in CLIPS if s['kind']=='sport' and s['code'] in EVENTS]
+    for i in range(4):
+        for s in entries:
+            if i>=len(EVENTS[s['code']]):continue
+            e=EVENTS[s['code']][i]
+            if fingerprint('한국 '+s['name']+' '+e[1]+' 올림픽 메달 간격') in topics:continue
+            try:yield sport(s,e)
+            except (requests.RequestException,Skip,ValueError,KeyError,IndexError,TypeError,AttributeError):continue

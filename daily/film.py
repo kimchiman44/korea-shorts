@@ -93,7 +93,7 @@ def cut(ep,scenes,assets,variant):
     for i,s in enumerate(scenes):
         s.update(label='',fx='',effect='',callout=ep['graphics'].get(i,''))
         if i in ep.get('bars',{}):
-            s.update(bars=ep['bars'][i],measure=ep['topic'],reveal=i==max(ep['bars']))
+            s.update(bars=ep['bars'][i],measure=ep.get('measure',ep['topic']),reveal=i==max(ep['bars']))
         if i in (2,7,12,16) and key!='1123100040000' and not s['callout']:
             s['panorama']=True
         if i in (2,10):s['label']=ep['topic']

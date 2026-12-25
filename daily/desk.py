@@ -21,7 +21,7 @@ def build_story(data,facts):
     ep=episode(dict(key=key,ccbaMnm1=data['topic'],ccmaName=LABELS[category]),
               data['title'],data['cover'],data['script'],facts[0],
               {int(i):v for i,v in data.get('graph',{}).items()},STYLES[category])
-    ep.update(sources=facts,category=category,tags=[data['topic'],LABELS[category],data['tag']],
+    ep.update(measure=data.get('measure',data['topic']),sources=facts,category=category,tags=[data['topic'],LABELS[category],data['tag']],
               credit_label=data['label'],labels={int(i):v for i,v in data.get('labels',{}).items()},
               bars=data.get('bars',{}),photo_order=data.get('order') if data.get('pins') else None,angle=fingerprint(data.get('angle',data['topic'])))
     for i,ix in data.get('sourceAt',{}).items():ep['beats'][int(i)][4]=ix
@@ -29,7 +29,7 @@ def build_story(data,facts):
     return ep
 
 def check_sources(data):
-    if data.get('kind') in ('sport','wdi'):
+    if data.get('kind') in ('sport','wdi','imports'):
         facts=data['facts']
         if not facts or any(f['status']!='matched' or not f['terms'] for f in facts):raise Skip('structured evidence')
         return facts
@@ -102,7 +102,7 @@ def discover(data):
             try:m=commons.approved(row)
             except (KeyError,ValueError,IndexError):continue
             if not re.search(include,m['title'],re.I) or re.search(
-                r'\bmap\b|poster|diagram|logo|CGI|render|stamp|replica|screenshot|portrait|museum|mini car|leaflet|COVID|document|formulaire|notice|brochure|photocopy|event poster|signboard|infographic|chart|monument|GPS navigation|file:?book|affûteur|patins de short|ceremony|memorial|illustration|doll|figurine|advertisement|comic|North Korea|Pyongyang|Medal ceremony|podium|autograph|signed|mascot|cosplay|(?:^| )toy |공연 포스터',m['title'],re.I):
+                r'\bmap\b|poster|diagram|logo|CGI|render|stamp|replica|screenshot|portrait|museum|alley|파전골목|exhibition|storefront|shopfront|mural|shop exterior|restaurant exterior|exhibit|signage|mini car|leaflet|COVID|document|formulaire|notice|brochure|photocopy|event poster|signboard|infographic|chart|monument|GPS navigation|file:?book|affûteur|patins de short|ceremony|memorial|illustration|doll|figurine|advertisement|comic|North Korea|Pyongyang|Medal ceremony|podium|autograph|signed|mascot|cosplay|(?:^| )toy |공연 포스터',m['title'],re.I):
                 continue
             if m['duration'] or m['sha1'] in pool:continue
             pool[m['sha1']]=m
