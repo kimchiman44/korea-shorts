@@ -99,3 +99,14 @@ class Scheduling(unittest.TestCase):
         with patch.object(c,'yt',return_value=info),patch.object(c.time,'sleep'):
             c.status('token','v',slot)
             with self.assertRaises(c.Closed):c.status('token','v','2027-01-15T20:00:00+09:00')
+
+    def test_never_repeats_same_panorama(self):
+        from .film import cut
+        ep={'id':'90_k0000000000000','topic':'전경','style':'history','graphics':{},
+            'tags':['자료','사적'],'sources':[{'terms':['a','b','c','단서']}]}
+        assets=[{'id':str(n),'title':'자료 '+str(n)} for n in range(10)]
+        scenes=[dict(text='자료',accent='자료') for _ in range(17)]
+        cut(ep,scenes,assets,'story')
+        wides=[s['media'] for s in scenes if s.get('panorama')]
+        self.assertTrue(wides)
+        self.assertEqual(len(wides),len(set(wides)))

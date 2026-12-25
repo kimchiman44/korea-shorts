@@ -69,6 +69,7 @@ def cut(ep,scenes,assets,variant):
         order=arrange(ep,assets,scenes)
         if len(set(order))<7:raise Skip('insufficient visual variety')
     storyboard(ep,scenes,dict(order=order[:len(scenes)]))
+    wide_seen=set()
     for i,s in enumerate(scenes):
         s.update(label='',fx='',effect='',callout=ep['graphics'].get(i,''))
         if i in (2,7,12,16) and key!='1123100040000' and not s['callout']:
@@ -90,6 +91,9 @@ def cut(ep,scenes,assets,variant):
             if i==len(scenes)-1:s['camera']=[.50,.464,1.14,1.025]
             if i in (2,10):s['label']=ep['topic']+' · 자료 화면'
             if s['callout']:s['label']=ep['topic']+' · '+ep['tags'][1]
+        if s.get('panorama'):
+            if s['media'] in wide_seen:s.pop('panorama')
+            else:wide_seen.add(s['media'])
         s['drift']=(.046 if variant=='story' else .068)*(-1 if i%2 else 1)
         s['transition']='fade' if i in (3,10,15) and variant=='story' else ''
 
