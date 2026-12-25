@@ -89,6 +89,7 @@ def produce(i,task,topics,titles,lenses,seen,booked):
                         lens=fingerprint(ep['sources'][0]['terms'][3])
                         if lens in lenses:raise Skip('recent angle')
                     ep['angle']=lens
+                    ep['section']=category
                     assets=photos(info,pref,ep['sources'][0]['terms'][3:])
                 else:
                     if fingerprint(row['title']) in titles:raise Skip('existing title')

@@ -149,5 +149,5 @@ def make(folder,ep,assets,variant):
     if not qa['passed'] or qa['warnings']:raise Skip('quality')
     for f in ('voice.wav','mix.wav'):(folder/f).unlink(missing_ok=True)
     write(folder/'delivery.json',dict(topic=ep['topic'],key=ep['id'][4:],variant=variant,angle=ep.get('angle',''),
-          category=ep.get('category',ep['style']),
+          category=ep.get('section',ep.get('category',ep['style'])),
           sha256=digest(folder/'film.mp4')))

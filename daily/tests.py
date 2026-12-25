@@ -8,6 +8,7 @@ from .scripts import FEATURES,feature
 class Scheduling(unittest.TestCase):
     now=c.parse('2026-12-25T11:00:00+09:00')
 
+    @patch.dict(c.os.environ,{'GITHUB_EVENT_NAME':'schedule','EXTRA_DAY':'true'})
     def test_never_uses_existing_calendar(self):
         first=c.choose(self.now,set())
         self.assertEqual(first,[f'2027-01-15T{t}:00+09:00' for t in c.CLOCKS])
@@ -110,3 +111,33 @@ class Scheduling(unittest.TestCase):
         wides=[s['media'] for s in scenes if s.get('panorama')]
         self.assertTrue(wides)
         self.assertEqual(len(wides),len(set(wides)))
+
+    @patch.dict(c.os.environ,{'GITHUB_EVENT_NAME':'workflow_dispatch','EXTRA_DAY':'true'})
+    def test_manual_day_respects_existing_slots_and_cap(self):
+        busy={f'2027-01-15T{t}:00+09:00' for t in c.CLOCKS}
+        more=c.choose(self.now,busy)
+        self.assertEqual(more,[f'2027-01-16T{t}:00+09:00' for t in c.CLOCKS])
+        self.assertEqual(c.choose(self.now,busy|set(more)),[])
+
+    def test_rotation_and_retry(self):
+        from collections import Counter
+        from .batch import line_up,priority,LAND
+        start=dt.date(2027,1,16)
+        days=[str(start+dt.timedelta(days=i)) for i in range(24)]
+        for day in days:
+            row=line_up(day)
+            self.assertEqual(len(set(row)),3)
+            self.assertLessEqual(len(set(row)&LAND),1)
+        counts=Counter(k for day in days[:8] for k in line_up(day))
+        self.assertEqual(counts,{k:2 if k in LAND else 5 for k in c.SECTIONS})
+        for idx in range(3):
+            self.assertEqual({line_up(d)[idx] for d in days},set(c.SECTIONS))
+        slots=[days[0]+'T'+t for t in c.CLOCKS]
+        self.assertEqual(list(priority(slots[2],{slots[0]:'sports',slots[1]:'nature'})),['industry','technology','food'])
+
+    def test_directed_features(self):
+        from .desk import SEEDS,build_story
+        for row in SEEDS.values():
+            ep=build_story(row,row['sources'])
+            self.assertEqual(len(ep['beats']),len(ep['photo_order']))
+            self.assertEqual(set(map(int,row['pins'])),set(ep['photo_order']))
