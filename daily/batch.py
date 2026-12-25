@@ -7,7 +7,7 @@ from .film import make
 from .scripts import feature, FEATURES
 from .explore import candidates, auto
 from .desk import SEEDS, prepare
-from .channel import CLOCKS,SECTIONS
+from .channel import CLOCKS,SECTIONS,is_tribute
 from collections import Counter
 
 
@@ -40,6 +40,9 @@ def line_up(slot):
     return row[shift:]+row[:shift]
 
 def priority(slot,booked):
+    if is_tribute(slot):
+        if not any(v=='tribute' and k[:10]==slot[:10] for k,v in booked.items()):yield 'tribute'
+        return
     row=line_up(slot)
     used={v for k,v in booked.items() if k[:10]==slot[:10]}
     first=row[CLOCKS.index(slot[11:16])]
@@ -53,6 +56,10 @@ def seeds(category,when,topics):
 
 def profiles(category,when,topics):
     from . import feeds,markets
+    if category=='tribute':
+        from .tribute import candidates as tributes
+        yield from tributes(when,topics)
+        return
     yield from seeds(category,when,topics)
     days=(when-date(2027,1,16)).days
     primary=feeds.candidates(category,when,topics)

@@ -9,8 +9,8 @@ from .scripts import episode
 
 DATA=Path(__file__).parent
 SEEDS=read(DATA/'features.json')
-LABELS={'technology':'한국기술','industry':'한국산업','food':'한국음식','sports':'한국스포츠'}
-STYLES={'technology':'industry','industry':'industry','food':'culture','sports':'sports'}
+LABELS={'tribute':'대한민국을 만든 사람들','technology':'한국기술','industry':'한국산업','food':'한국음식','sports':'한국스포츠'}
+STYLES={'tribute':'history','technology':'industry','industry':'industry','food':'culture','sports':'sports'}
 
 def build_story(data,facts):
     category=data['category']

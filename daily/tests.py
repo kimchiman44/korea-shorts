@@ -295,3 +295,70 @@ class NewSources(unittest.TestCase):
         for name in ['technology','industry','food','sports']:
             self.assertGreaterEqual(sum(r['category']==name for r in feeds.CLIPS),8)
             self.assertTrue(any(r['category']==name for r in SEEDS.values()))
+
+
+class Tribute(unittest.TestCase):
+    now=c.parse('2026-12-25T20:40:00+09:00')
+    slot='2026-12-26T17:30:00+09:00'
+
+    def test_preserve_three_earlier_reservations(self):
+        from .batch import priority
+        earlier={'2026-12-26T'+t+':00+09:00' for t in c.CLOCKS}
+        tasks=c.allocation(self.now,earlier,{})
+        self.assertEqual(tasks,[self.slot]+c.choose(self.now,set()))
+        self.assertEqual(list(priority(tasks[0],{})),['tribute'])
+        self.assertNotIn('tribute',list(priority(tasks[1],{})))
+        self.assertEqual(list(priority(self.slot,{self.slot:'tribute'})),[])
+
+    def test_pending_nearby_or_four_already_booked(self):
+        for busy in [{self.slot},{self.slot.replace('17:30','17:18')},
+                     {self.slot.replace('17:30',h) for h in ('08:00','10:00','12:30','20:00')}]:
+            self.assertNotIn(self.slot,c.allocation(self.now,busy,{}))
+        pending={self.slot:dict(state='pending',category='tribute')}
+        self.assertNotIn(self.slot,c.allocation(self.now,set(),pending))
+
+    def test_recover_until_cutoff_without_overbooking(self):
+        for hour,minute,same in [(12,47,True),(14,30,True),(14,31,False),(22,17,False)]:
+            t=self.now.replace(day=26,hour=hour,minute=minute)
+            free=c.allocation(t,set(),{})
+            self.assertEqual(free[0]==self.slot,same)
+            self.assertEqual(sum(map(c.is_tribute,free)),1)
+        later=c.parse('2027-01-18T04:00:00+09:00')
+        tribute='2027-01-18T17:30:00+09:00'
+        ledger={tribute:dict(state='confirmed',category='tribute')}
+        self.assertEqual(c.choose(later,{tribute},ledger),
+                         ['2027-01-18T'+t+':00+09:00' for t in c.CLOCKS])
+
+    def test_specials_have_evidence_and_cut_lists(self):
+        from .tribute import SPECIALS, MEMORY,TRADES,candidates,markets,feeds
+        from .desk import build_story
+        self.assertEqual(set(MEMORY),{s['code'] for s in feeds.CLIPS if s['kind']=='wdi'})
+        self.assertLessEqual(set(TRADES),{s['code'] for s in markets.CATALOG})
+        seen=set()
+        for s in SPECIALS:
+            self.assertEqual(next(candidates(c.TRIBUTE_START,seen)),s)
+            seen.add(c.fingerprint(s['topic']))
+            ep=build_story(s,s['sources'])
+            self.assertTrue(7<=len(s['pins'])<=11)
+            self.assertTrue(all(src['terms'] and src['url'].startswith('https://') for src in s['sources']))
+            self.assertEqual(len(ep['beats']),len(s['order']))
+            self.assertEqual(set(map(str,s['order'])),set(s['pins']))
+            self.assertEqual(ep['category'],'tribute')
+            self.assertIn('오십 대',s['script'])
+            self.assertIn('육십 대',s['script'])
+
+    def test_career_copies_both_verified_values(self):
+        from .tribute import career,feeds
+        s=next(s for s in feeds.CLIPS if s['code']=='IT.MLT.MAIN.P2')
+        with patch.object(feeds,'series',return_value=(2000,2024,55.3,40.7,dict(status='matched'))):
+            data=career(s)
+        self.assertEqual(list(data['graph'].values()),['55.3건','40.7건'])
+        for i,text in data['graph'].items():self.assertIn(text,data['script'].split('/')[i])
+        self.assertEqual(data['category'],'tribute')
+        self.assertIn('오십 대',data['script'])
+
+    def test_separate_pacing_for_tributes(self):
+        variants={str(i):('tribute-' if i>=6 else '')+('brisk' if i%6<3 else 'story') for i in range(12)}
+        rows=[(str(i),75,98 if 3<=i<9 else 52) for i in range(12)]
+        self.assertEqual(c.preferences(rows,variants,{}),('story','brisk'))
+        self.assertEqual(c.preferences(rows[:6],variants,{}),('story',''))

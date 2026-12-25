@@ -2,6 +2,7 @@ name: Korea Discovery Daily
 run-name: "한국의 발견 · ${{ github.event_name }} · ${{ (github.event_name == 'schedule' || inputs.publish) && '제작 및 예약' || '점검' }}"
 on:
   schedule:
+    - cron: '47 3 * * *'
     - cron: '40 11 * * *'
     - cron: '17 13 * * *'
   workflow_dispatch:
@@ -12,7 +13,7 @@ on:
         required: true
         default: false
       extra_day:
-        description: '수동 실행에 한해 4주 안의 가장 가까운 빈자리 세 개까지 확인'
+        description: '수동 실행에 한해 4주 안의 가장 가까운 정규 3편과 헌정 1편까지 확인'
         type: boolean
         default: false
   push:
@@ -20,6 +21,7 @@ on:
     paths:
       - '.github/workflows/daily.yml'
       - 'daily/*.py'
+      - 'daily/tribute.json'
 permissions:
   contents: read
 concurrency:
@@ -33,6 +35,7 @@ jobs:
     permissions:
       contents: write
     env:
+      TRIBUTE_PREVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[check-tribute]') }}
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '2'
       PYTHONUTF8: '1'
@@ -54,14 +57,14 @@ jobs:
       - name: Compile the daily engine
         run: python -m compileall -q daily
       - name: Install tools
-        if: steps.plan.outputs.count != '0' && github.event_name != 'push'
+        if: steps.plan.outputs.count != '0' && (github.event_name != 'push' || env.TRIBUTE_PREVIEW == 'true')
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libsndfile1
           python -m venv .venv
           .venv/bin/python -m pip install --quiet --no-cache-dir -r studio/requirements.txt
       - name: Test and render on hosted Linux
-        if: steps.plan.outputs.count != '0' && github.event_name != 'push'
+        if: steps.plan.outputs.count != '0' && (github.event_name != 'push' || env.TRIBUTE_PREVIEW == 'true')
         run: |
           .venv/bin/python -m unittest studio.tests daily.tests
           .venv/bin/python -u -m daily.batch

@@ -37,12 +37,12 @@ def lines_for(s,accent,big):
     return min(options)[1] if options else [s]
 
 def lettering(s,style,first=False):
-    color=PALETTE[style]; big=first or s.get('effect')=='end'
+    color=PALETTE[style]; big=first or s.get('tribute') or s.get('effect')=='end'
     accent=s['accent']; t=s['text']
     rows=lines_for(t,accent,big)
     if s.get('effect')=='bill': rows=["부리가 왜","이렇게 길까요?"]
     if s.get('effect')=='end': rows=["한 끼가","차려지는 곳입니다."]
-    size=min(fit(line,111 if big else 84) for line in rows)
+    size=min(fit(line,96 if s.get("tribute") and not first else 111 if big else 84) for line in rows)
     require(size>=49,f"Caption too long: {t}")
     step=int(size*1.16)
     h=len(rows)*step+44
@@ -55,7 +55,7 @@ def lettering(s,style,first=False):
         for p,part in enumerate(parts):
             if not part:continue
             txt(d,(x,y+4),part,size,'#031019ad','lm','Black',6)
-            txt(d,(x,y),part,size,color if p==1 else IVORY,'lm','Black',2)
+            txt(d,(x,y),part,size,color if p==1 else IVORY,'lm','Black',4 if s.get('tribute') else 2)
             x+=f.getlength(part)
     ybase=1244 if big else 1270
     top=ybase-h//2

@@ -13,6 +13,8 @@ KST=dt.timezone(dt.timedelta(hours=9))
 UTC=dt.timezone.utc
 START=dt.date(2027,1,15)
 CLOCKS=('08:00','12:30','20:00')
+TRIBUTE_START=dt.date(2026,12,26)
+TRIBUTE_TIME='17:30'
 WORK=Path('queue')
 
 class Closed(RuntimeError):pass
@@ -94,7 +96,9 @@ def inventory(token):
                         topics.add(tag[3:])
                         if st.get('publishAt') and st.get('uploadStatus')=='processed':
                             completed.add((parse(st['publishAt']).isoformat(),tag[3:]))
-                    if tag in ('kd-style-story','kd-style-brisk'):variants[it['id']]=tag[9:]
+                    if tag in ('kd-style-story','kd-style-brisk'):
+                        special='kd-section-tribute' in sn.get('tags',[])
+                        variants[it['id']]=('tribute-' if special else '')+tag[9:]
                 if st.get('privacyStatus')=='public':
                     match=re.fullmatch(r'PT(?:(\d+)M)?(?:(\d+)S)?',it['contentDetails']['duration'])
                     if match:
@@ -124,14 +128,22 @@ def learn(token,today,variants,durations):
     try:
         report=request('https://youtubeanalytics.googleapis.com/v2/reports?'+urlencode(params),
                        token=token,label='Analytics')
-        pick=infer(report.get('rows',[]),variants,durations)
+        pick,tribute_pick=preferences(report.get('rows',[]),variants,durations)
         print('Analytics connected. '+('Weighted pacing.' if pick else 'Balanced exploration.'))
-        return pick
+        return pick,tribute_pick
     except Closed as exc:
         print('::warning::'+str(exc)+'; use balanced exploration')
-        return ''
+        return '',''
+
+def preferences(rows,variants,durations):
+    special={k:v[8:] for k,v in variants.items() if v.startswith('tribute-')}
+    general={k:v for k,v in variants.items() if k not in special}
+    return (infer(rows,general,{k:d for k,d in durations.items() if k not in special}),
+            infer(rows,special,{}))
 
 SECTIONS=('technology','industry','food','sports','nature','history')
+
+CATEGORIES=SECTIONS+("tribute",)
 
 def valid_photo(a,topic,description,category):
     if a.get('role')!=topic or not a.get('attribution') or a['attribution'] not in description:
@@ -140,7 +152,7 @@ def valid_photo(a,topic,description,category):
         return (a.get('code') in ('A','A/F') and a.get('license')=='KOGL Type 1'
                 and a.get('original','').startswith('https://www.khs.go.kr/unisearch/images/')
                 and a['original'] in description)
-    if category not in SECTIONS or a.get('provider')!='commons':return False
+    if category not in CATEGORIES or a.get('provider')!='commons':return False
     page='https://commons.wikimedia.org/?curid='+str(a.get('id'))
     if (not isinstance(a.get('id'),int) or page!=a.get('page') or page not in description
             or not a.get('original','').startswith('https://upload.wikimedia.org/wikipedia/commons/')
@@ -160,7 +172,7 @@ def windows(now,book=None):
     # A partially processed manual day can be completed by the next cron.
     # Only the existing day is eligible, never an extra blank day.
     next_day=last+dt.timedelta(days=1)
-    confirmed=sum(1 for k,v in (book or {}).items() if k[:10]==str(next_day) and v['state']=='confirmed')
+    confirmed=sum(1 for k,v in (book or {}).items() if k[:10]==str(next_day) and v['state']=='confirmed' and v.get('category')!='tribute')
     if not extra and confirmed in (1,2):last=next_day
     while day<=last:
         for clock in CLOCKS:
@@ -173,11 +185,32 @@ def choose(now,occupied,book=None):
     occupied=set(occupied)
     for slot in windows(now,book):
         same=[v for v in occupied if v[:10]==slot[:10]]
-        if len(same)>=3 or any(abs((parse(v)-parse(slot)).total_seconds())<1800 for v in same):continue
+        regular=sum((book or {}).get(v,{}).get('category')!='tribute' for v in same)
+        if len(same)>=4 or regular>=3 or any(abs((parse(v)-parse(slot)).total_seconds())<1800 for v in same):continue
         occupied.add(slot)
         free.append(slot)
         if len(free)==3:break
     return free
+
+def is_tribute(slot):
+    return slot[11:16]==TRIBUTE_TIME
+
+def allocation(now,occupied,book):
+    # Keep the existing three-week queue. Fill a much nearer, independent
+    # tribute slot even on days already programmed manually with three films.
+    occupied=set(occupied)|set(book)
+    regular=choose(now,occupied,book)
+    occupied.update(regular)
+    today=now.date()
+    for day in (today,today+dt.timedelta(days=1)):
+        if day<TRIBUTE_START:continue
+        time=dt.datetime.combine(day,dt.time.fromisoformat(TRIBUTE_TIME),KST)
+        if time<now+dt.timedelta(hours=3):continue
+        same=[x for x in occupied if x[:10]==str(day)]
+        if len(same)>=4 or any(book.get(x,{}).get('category')=='tribute'
+                or abs((parse(x)-time).total_seconds())<1800 for x in same):continue
+        return [time.isoformat()]+regular
+    return regular
 
 def ledger():
     result=request(STATE+'?ref=main',token=os.environ['GH_STATE'],label='Read ledger')
@@ -203,13 +236,24 @@ def plan(token,now):
             else:
                 print('::warning::Unconfirmed upload held for review, not resending:',slot)
     if updated and os.environ.get('PUBLISH')=='true':save(sha,book)
-    recent=[book[k].get('angle','') for k in sorted(book)[-6:]]
+    recent=[book[k].get('angle','') for group in (True,False)
+            for k in sorted(s for s in book if is_tribute(s)==group)[-6:]]
     for v in book.values():topics.add(v['topic'])
-    free=choose(now,slots|set(book),book)
-    pick=learn(token,now.date(),variants,durations)
+    free=allocation(now,slots,book)
+    if os.getenv('GITHUB_EVENT_NAME')=='push' and os.getenv('TRIBUTE_PREVIEW')=='true':
+        free=[s for s in free if is_tribute(s)]
+    pick,tribute_pick=learn(token,now.date(),variants,durations)
     print('Channel verified. Available KST slots:', ', '.join(free) or 'none')
     items=[]
     for i,slot in enumerate(free):
+        if is_tribute(slot):
+            # Keep the first two narrated pilots at the reviewed speed.
+            tried=sum(entry.get('category')=='tribute' for entry in book.values())
+            base=tribute_pick or 'story'
+            other='brisk' if base=='story' else 'story'
+            style='story' if tried<4 else (other if tried%(4 if tribute_pick else 2)==1 else base)
+            items.append(dict(slot=slot,variant=style))
+            continue
         j=CLOCKS.index(slot[11:16])
         other='brisk' if pick=='story' else 'story'
         style=(other if j==now.toordinal()%3 else pick) if pick else ['story','brisk'][(j+(parse(slot).date()-START).days)%2]
@@ -237,7 +281,7 @@ def validate(folder):
     check(item['topic'] in meta['description'] and src['episode']=='90_k'+item['key'],'Topic mismatch')
     check(src['facts'] and all(x['status']=='matched' and x['terms'] for x in src['facts']),'Evidence missing')
     category=item.get('category')
-    check(category in SECTIONS and len({m['sha1'] for m in src['media']})>=7 and
+    check(category in CATEGORIES and len({m['sha1'] for m in src['media']})>=7 and
           all(valid_photo(a,item['topic'],meta['description'],category) for a in src['media']),
           'Asset licence mismatch')
     path=folder/'film.mp4'
@@ -263,12 +307,13 @@ def upload(token,slot,folder):
     slots,topics,titles,_,_,_=inventory(token)
     sha,book=ledger()
     now=dt.datetime.now(KST)
-    check(slot in choose(now,slots|set(book),book),'Slot unavailable or too close')
+    check(slot in allocation(now,slots,book),'Slot unavailable or too close')
     check(topic not in topics and title not in titles and
           all(v['topic']!=topic for v in book.values()),'Duplicate video')
     category=item.get('category','history')
     today=[v.get('category','history') for k,v in book.items() if k[:10]==slot[:10]]
-    if slot[:10]>='2027-01-16':
+    check((category=='tribute')==is_tribute(slot),'Incorrect programme for time')
+    if is_tribute(slot) or slot[:10]>='2027-01-16':
         check(category not in today,'Category already scheduled today')
         if category in ('nature','history'):check(not set(today)&{'nature','history'},'Heritage quota')
     tags=['kd-section-'+category,'kd-'+topic,'kd-style-'+item['variant'],item['topic'],'한국의발견','Shorts']
@@ -306,7 +351,8 @@ def main():
         check(os.environ.get('GITHUB_EVENT_NAME') in ('workflow_dispatch','schedule')
               and os.environ.get('PUBLISH')=='true','Publishing disabled')
         tasks=read(WORK/'plan.json')['tasks']
-        check(len(tasks)<=3,'Batch limit')
+        extras=sum(is_tribute(task['slot']) for task in tasks)
+        check(extras<=1 and len(tasks)-extras<=3,'Batch limit')
         count=0
         for i,task in enumerate(tasks):
             folder=WORK/str(i)

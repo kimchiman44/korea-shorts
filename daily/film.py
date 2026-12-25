@@ -47,6 +47,49 @@ def annotate(im,s,p,point,c):
             if reach>=2:d.rounded_rectangle((222,top+3,222+reach,top+36),radius=7,fill=color)
             txt(d,(831,top+19),caption,fit(caption,45,330),color,anchor='rm',w='Black')
         return
+    if s.get('tribute'):
+        # A small departure board. Leave the middle clear for the subject.
+        t=ease(p*3.7)
+        if lab in ('차륜삭정','베어링'):
+            d.rounded_rectangle((148,505,808,1060),radius=44,fill='#071e2c')
+            def ring(r,fill,line):
+                d.ellipse((478-r,780-r,478+r,780+r),outline=line,fill=fill,width=6)
+            ring(221,'#375168','#d4e3e8')
+            ring(176,'#0c2533','#acc1ce')
+            ring(90,'#516474','#f9fcfc')
+            ring(54,'#132736','#bed2dd')
+            for j in range(12):
+                angle=(j/6+p*.4)*math.pi
+                u,v=math.cos(angle),math.sin(angle)
+                if lab=='베어링':
+                    x,y=478+133*u,780+133*v
+                    d.ellipse((x-30,y-30,x+30,y+30),fill=c,outline='white',width=3)
+                else:
+                    d.line((478+187*u,780+187*v,478+206*u,780+206*v),fill='white',width=5)
+            if lab=='차륜삭정':
+                d.arc((250,552,706,1008),-p*360,0,fill=c,width=9)
+                d.polygon([(702,780),(770,726),(770,780)],fill=c)
+        if lab.startswith('인식표'):
+            # Original illustration, no names or service numbers.
+            for j in (1,0):
+                x=259+j*(106+int(t*150))
+                y=538+j*54
+                d.arc((x+45,400,x+158,y+98),82,460,fill='#bbc4c8',width=9)
+                d.rounded_rectangle((x,y,x+206,y+351),radius=64,fill='#929fa9',outline='white',width=6)
+                d.rounded_rectangle((x+14,y+14,x+192,y+337),radius=54,outline='#5b6773',width=4)
+                d.ellipse((x+89,y+31,x+117,y+59),fill='#172937')
+                for a in range(4):
+                    d.line((x+36+44*a,y+114,x+36+44*a,y+286),fill='#596b76',width=10)
+        x0=76
+        stop=744 if len(lab)>6 else 556
+        d.rounded_rectangle((x0,298,stop,448),radius=21,fill='#0b2334')
+        if lab.endswith('명') and lab[:-1].isdigit():lab=str(round(int(lab[:-1])*t))+'명'
+        txt(d,((x0+stop)//2,361),lab,fit(s['callout'],89,stop-x0-55),c,'mm','Black')
+        d.line((x0+25,424,stop-25,424),fill='#355060',width=5)
+        x=x0+25+int((stop-x0-50)*t)
+        d.line((x0+25,424,x,424),fill=c,width=5)
+        d.ellipse((x-9,415,x+9,433),fill='white')
+        return
     n=re.fullmatch(r'([0-9]+)(cm|m|자|층)',lab)
     t=ease(min(1,p*2.7))
     if n:lab=str(round(int(n[1])*t))+n[2]
@@ -112,7 +155,12 @@ def cut(ep,scenes,assets,variant):
         if ep.get('category'):
             category=ep['category']
             s['label']=ep['labels'].get(i,ep['credit_label'] if i in (1,8,14) or category=='sports' else '')
-            if category=='sports':
+            if category=='tribute':
+                s.update(tribute=True,camera=[.50,.49,1.02,1.112] if i%2 else [.50,.49,1.12,1.02])
+                if i in (4,11,15,19) and not s['callout']:s['panorama']=True
+                if s['media'] in order[:i] and not s.get('panorama'):
+                    s['camera']=[.35 if i%2 else .64,.50,1.20,1.05]
+            elif category=='sports':
                 s['camera'][0]=[.5,.47,.53,.5][i%4]
                 s['camera'][2:]=[1.02,1.085] if i%2 else [1.10,1.015]
                 if i in (1,5,10,15) and not s['callout']:s['panorama']=True
@@ -134,6 +182,7 @@ def cut(ep,scenes,assets,variant):
 def make(folder,ep,assets,variant):
     folder.mkdir(parents=True,exist_ok=True)
     speed=1.025 if variant=='story' else 1.08
+    if ep.get('category')=='tribute':speed=.965 if variant=='story' else 1.01
     for _ in range(3):
         ep['speeds']={str(i):round(speed+(.035 if len(b[1])>16 else 0)
                        -(.05 if '?' in b[1] or i==len(ep['beats'])-1 else 0),3)
