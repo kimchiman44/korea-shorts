@@ -1,5 +1,11 @@
 {
  "slots": {
+  "2026-12-26T17:30:00+09:00": {
+   "angle": "c5722cf38e81baf63b06cbb8",
+   "category": "tribute",
+   "state": "pending",
+   "topic": "33baef69e1380262f13db82a"
+  },
   "2027-01-15T08:00:00+09:00": {
    "state": "confirmed",
    "topic": "080487e028a1e1579d1223f5"
