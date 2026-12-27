@@ -13,7 +13,7 @@ on:
         required: true
         default: false
       extra_day:
-        description: '수동 실행에 한해 4주 안의 가장 가까운 정규 3편과 헌정 1편까지 확인'
+        description: '수동 실행에 한해 4주 안의 가장 가까운 정규 2편과 오늘·내일 헌정 1편까지 확인'
         type: boolean
         default: false
   push:
