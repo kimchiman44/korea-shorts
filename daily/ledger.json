@@ -3,66 +3,78 @@
   "2026-12-26T17:30:00+09:00": {
    "angle": "c5722cf38e81baf63b06cbb8",
    "category": "tribute",
+   "reservedAt": "2026-12-26T03:01:24+09:00",
    "state": "confirmed",
    "topic": "33baef69e1380262f13db82a"
   },
   "2026-12-27T17:30:00+09:00": {
    "angle": "e97687c0329afb5369e5046f",
    "category": "tribute",
+   "reservedAt": "2026-12-26T04:22:00+09:00",
    "state": "confirmed",
    "topic": "e97687c0329afb5369e5046f"
   },
   "2026-12-28T17:30:00+09:00": {
    "angle": "2c0cab37cd49e1b3870572a1",
    "category": "tribute",
+   "reservedAt": "2026-12-27T02:00:55+09:00",
    "state": "confirmed",
    "topic": "2c0cab37cd49e1b3870572a1"
   },
   "2027-01-15T08:00:00+09:00": {
+   "reservedAt": "2026-12-25T10:45:27+09:00",
    "state": "confirmed",
    "topic": "080487e028a1e1579d1223f5"
   },
   "2027-01-15T12:30:00+09:00": {
+   "reservedAt": "2026-12-25T10:46:02+09:00",
    "state": "confirmed",
    "topic": "650ea87c1087a538f12a9c6a"
   },
   "2027-01-15T20:00:00+09:00": {
+   "reservedAt": "2026-12-25T10:46:39+09:00",
    "state": "confirmed",
    "topic": "5823a2b6c967debe399be1d4"
   },
   "2027-01-16T08:00:00+09:00": {
    "angle": "6cd1135e6b3a41d0d4f0c1ac",
    "category": "technology",
+   "reservedAt": "2026-12-25T11:12:09+09:00",
    "state": "confirmed",
    "topic": "6cd1135e6b3a41d0d4f0c1ac"
   },
   "2027-01-16T12:30:00+09:00": {
    "angle": "0ac627c8cdeac727a9f0f9cd",
    "category": "food",
+   "reservedAt": "2026-12-25T11:12:45+09:00",
    "state": "confirmed",
    "topic": "0ac627c8cdeac727a9f0f9cd"
   },
   "2027-01-16T20:00:00+09:00": {
    "angle": "56f94bdc3764f4bdaf19b4b9",
    "category": "industry",
+   "reservedAt": "2026-12-25T11:13:21+09:00",
    "state": "confirmed",
    "topic": "56f94bdc3764f4bdaf19b4b9"
   },
   "2027-01-17T08:00:00+09:00": {
    "angle": "fab27a79204b44f842e0aaf3",
    "category": "sports",
+   "reservedAt": "2026-12-25T11:30:35+09:00",
    "state": "confirmed",
    "topic": "fab27a79204b44f842e0aaf3"
   },
   "2027-01-17T12:30:00+09:00": {
    "angle": "0690f64768326b8dddbc4665",
    "category": "nature",
+   "reservedAt": "2026-12-25T11:31:12+09:00",
    "state": "confirmed",
    "topic": "e27bab6701c50cb39f9aebb3"
   },
   "2027-01-17T20:00:00+09:00": {
    "angle": "b19cdbe177a70232bcb7f6d5",
    "category": "technology",
+   "reservedAt": "2026-12-26T03:02:21+09:00",
    "state": "confirmed",
    "topic": "b19cdbe177a70232bcb7f6d5"
   }
