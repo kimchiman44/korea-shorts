@@ -6,24 +6,77 @@ from .heritage import evidence, Skip
 from .scripts import FEATURES,feature
 
 class Scheduling(unittest.TestCase):
-    now=c.parse('2026-12-25T11:00:00+09:00')
+    now=c.parse('2026-12-07T11:00:00+09:00')
 
     @patch.dict(c.os.environ,{'GITHUB_EVENT_NAME':'schedule','EXTRA_DAY':'true'})
     def test_never_uses_existing_calendar(self):
         first=c.choose(self.now,set())
-        self.assertEqual(first,[f'2027-01-15T{t}:00+09:00' for t in c.CLOCKS])
+        self.assertEqual(first,[f'2026-12-28T{t}:00+09:00' for t in c.CLOCKS])
         self.assertEqual(c.choose(self.now,{first[0]}),first[1:])
         self.assertEqual(c.choose(self.now,set(first)),[])
         self.assertEqual(c.choose(self.now-dt.timedelta(days=1),set()),[])
-        self.assertEqual(c.choose(self.now,set(['2027-01-15T08:02:00+09:00'])),first[1:])
+        self.assertEqual(c.choose(self.now,set(['2026-12-28T10:02:00+09:00'])),first[1:])
 
     def test_minimum_lead_and_daily_cap(self):
-        now=c.parse('2027-01-18T05:01:00+09:00')
+        now=c.parse('2027-01-18T07:01:00+09:00')
         self.assertEqual(c.choose(now,set())[0][11:16],'12:30')
         used={str(now.date())+'T'+h+':00+09:00' for h in ['06:00','10:30','16:00']}
         self.assertEqual(c.choose(now,used)[0][:10],'2027-01-19')
         used.pop()
         self.assertEqual(c.choose(now,used)[1][:10],'2027-01-19')
+
+    def test_new_calendar_includes_empty_days(self):
+        now=c.parse('2027-01-04T20:40:00+09:00')
+        self.assertEqual(sorted(c.allocation(now,[],{})),
+                         ['2027-01-05T'+h+':00+09:00' for h in ('10:00','12:30','17:30')])
+
+    def test_ledger_cooldown_round_trip(self):
+        until=c.parse('2027-01-04T20:40:00+09:00')
+        book=c.Reservations()
+        book.retry_after=until
+        with patch.dict(c.os.environ,{'GH_STATE':'mock'}),patch.object(c,'request') as api:
+            api.return_value={'content':{'sha':'new'}}
+            c.save('old',book)
+            api.return_value={'content':api.call_args.kwargs['body']['content'],'sha':'new'}
+            sha,restored=c.ledger()
+        self.assertEqual(sha,'new')
+        self.assertFalse(c.allocation(until-dt.timedelta(seconds=1),[],restored))
+        self.assertTrue(c.allocation(until,[],restored))
+
+    def test_live_inventory_keeps_simultaneous_uploads(self):
+        topic='a'*24
+        planned='2027-01-18T08:00:00+09:00'
+        book={planned:dict(topic=topic,state='confirmed')}
+        videos=[dict(id=str(i),contentDetails=dict(duration='PT30S'),
+                     status=dict(privacyStatus='public'),
+                     snippet=dict(channelId=c.CHANNEL,title='title',publishedAt='2027-01-17T23:00:20Z',
+                                  tags=['kd-'+topic] if i==0 else [])) for i in range(3)]
+        ids=[dict(contentDetails=dict(videoId=v['id'])) for v in videos]
+        with patch.object(c,'channel',return_value='list'), \
+             patch.object(c,'yt',side_effect=[dict(items=ids),dict(items=videos)]):
+            live,*_=c.inventory('mock',book)
+        self.assertEqual(live.count(planned),1)
+        self.assertEqual(len(c.merge_slots(live,book)),3)
+        self.assertFalse(any(s[:10]==planned[:10] for s in c.allocation(c.parse(planned),live,book)))
+
+    def test_mixed_reservations_at_publish_and_retry(self):
+        from itertools import combinations
+        now=c.parse('2027-01-18T05:00:00+09:00')
+        for k in range(6):
+            for busy in combinations(['08:00','10:00','11:30','12:30','16:00','17:30','20:00'],k):
+                old={'2027-01-18T'+h+':00+09:00' for h in busy}
+                book={}
+                tasks=c.allocation(now,old,book)
+                self.assertLessEqual(len(tasks),3)
+                for slot in tasks:
+                    self.assertNotIn(slot,old)
+                    self.assertIn(slot,c.allocation(now,old,book))
+                    self.assertTrue(all(abs((c.parse(slot)-c.parse(v)).total_seconds())>=7200
+                                        for v in old|set(book)))
+                    book[slot]=dict(reservedAt=now.isoformat(),state='confirmed',
+                                    category='tribute' if c.is_tribute(slot) else 'food')
+                self.assertLessEqual(sum(s[:10]=='2027-01-18' for s in book),max(0,3-k))
+                self.assertLessEqual(len(c.allocation(now.replace(hour=22),old,book))+len(book),3)
 
     def test_experiment(self):
         names={str(i):'brisk' if i<3 else 'story' for i in range(6)}
@@ -114,11 +167,11 @@ class Scheduling(unittest.TestCase):
 
     @patch.dict(c.os.environ,{'GITHUB_EVENT_NAME':'workflow_dispatch','EXTRA_DAY':'true'})
     def test_manual_day_respects_existing_slots_and_cap(self):
-        busy={f'2027-01-15T{t}:00+09:00' for t in c.CLOCKS}
+        busy={f'2026-12-28T{t}:00+09:00' for t in c.CLOCKS}
         more=c.choose(self.now,busy)
-        self.assertEqual(more,[f'2027-01-16T{t}:00+09:00' for t in c.CLOCKS])
-        self.assertEqual(c.choose(self.now,busy|set(more)),[f'2027-01-17T{t}:00+09:00' for t in c.CLOCKS])
-        self.assertEqual(list(c.windows(self.now))[-1][:10],'2027-01-22')
+        self.assertEqual(more,[f'2026-12-29T{t}:00+09:00' for t in c.CLOCKS])
+        self.assertEqual(c.choose(self.now,busy|set(more)),[f'2026-12-30T{t}:00+09:00' for t in c.CLOCKS])
+        self.assertEqual(list(c.windows(self.now))[-1][:10],'2027-01-04')
 
     def test_rotation_and_retry(self):
         from collections import Counter
@@ -134,7 +187,9 @@ class Scheduling(unittest.TestCase):
         for idx in range(3):
             self.assertEqual({line_up(d)[idx] for d in days},set(c.SECTIONS))
         slots=[days[0]+'T'+t for t in c.CLOCKS]
-        self.assertEqual(list(priority(slots[2],{slots[0]:'industry',slots[1]:'nature'})),['sports','technology','food'])
+        choices=list(priority(slots[1],{slots[0]:'nature'}))
+        self.assertEqual(choices[0],'food')
+        self.assertEqual(set(choices),set(c.SECTIONS)-LAND)
 
     def test_directed_features(self):
         from .desk import SEEDS,build_story
@@ -219,12 +274,12 @@ class NewSources(unittest.TestCase):
 
     @patch.dict(c.os.environ,{'GITHUB_EVENT_NAME':'schedule','EXTRA_DAY':'false'})
     def test_retry_partial_day_without_opening_an_empty_day(self):
-        now=c.parse('2026-12-26T20:40:00+09:00')
-        days=['2027-01-15','2027-01-16','2027-01-17']
+        now=c.parse('2026-12-08T20:40:00+09:00')
+        days=['2026-12-28','2026-12-29','2026-12-30']
         slots=[d+'T'+h+':00+09:00' for d in days for h in c.CLOCKS]
         finished={k:dict(state='confirmed') for k in slots[:-1]}
         self.assertEqual(c.choose(now,set(slots[:-1]),finished),slots[-1:])
-        self.assertEqual(c.choose(now,set(slots[:6]),{}),[])
+        self.assertEqual(c.choose(now,set(slots[:4]),{}),[])
         self.assertEqual(c.choose(now,set(slots),finished),[])
 
     def test_refuse_an_unverified_market(self):
@@ -251,8 +306,9 @@ class NewSources(unittest.TestCase):
              patch.dict(c.os.environ,dict(GITHUB_REPOSITORY=c.REPO,GITHUB_REF='refs/heads/main',
                         PUBLISH='true',GITHUB_EVENT_NAME='schedule')), \
              patch.object(c.sys,'argv',['channel.py','publish']),patch.object(c,'auth',return_value='test'), \
+             patch.object(c,'ledger',return_value=('sha',c.Reservations())),patch.object(c,'save') as store, \
              patch.object(c,'upload',side_effect=c.Closed('Begin insert HTTP 400 uploadLimitExceeded')) as send:
-            tasks=[dict(slot='2027-01-17T'+t+':00+09:00') for t in c.CLOCKS]
+            tasks=[dict(slot='2027-01-17T'+t+':00+09:00') for t in (*c.CLOCKS, c.TRIBUTE_TIME)]
             (c.WORK/'plan.json').write_text(c.json.dumps(dict(tasks=tasks)))
             (c.WORK/'held-0').touch()
             for i in ('1','2'):
@@ -260,6 +316,10 @@ class NewSources(unittest.TestCase):
                 (c.WORK/i/'delivery.json').touch()
             c.main()
             send.assert_called_once_with('test',tasks[1]['slot'],c.WORK/'1')
+            store.assert_called_once()
+            after=store.call_args.args[1].retry_after
+            self.assertAlmostEqual((after-dt.datetime.now(c.KST)).total_seconds(),86400,delta=5)
+            self.assertEqual(c.allocation(after-dt.timedelta(seconds=1),[],store.call_args.args[1]),[])
 
     def test_pivot_requires_complete_eu_data_and_real_crossover(self):
         from . import markets as m
@@ -301,7 +361,7 @@ class Tribute(unittest.TestCase):
     now=c.parse('2026-12-25T20:40:00+09:00')
     slot='2026-12-26T17:30:00+09:00'
 
-    def test_preserve_three_earlier_reservations(self):
+    def test_two_regular_and_one_tribute(self):
         from .batch import priority
         earlier={'2026-12-26T'+t+':00+09:00' for t in c.CLOCKS}
         tasks=c.allocation(self.now,earlier,{})
@@ -309,6 +369,31 @@ class Tribute(unittest.TestCase):
         self.assertEqual(list(priority(tasks[0],{})),['tribute'])
         self.assertNotIn('tribute',list(priority(tasks[1],{})))
         self.assertEqual(list(priority(self.slot,{self.slot:'tribute'})),[])
+
+    def test_previously_scheduled_slots_use_capacity(self):
+        old={self.slot.replace('17:30',h) for h in ('08:00','12:30','20:00')}
+        self.assertFalse([s for s in c.allocation(self.now,old,{}) if s[:10]==self.slot[:10]])
+        live=[self.slot.replace('17:30',h) for h in ('08:00','08:00','12:30')]
+        self.assertNotIn(self.slot,c.allocation(self.now,live,{}))
+        self.assertEqual(sorted(c.merge_slots(live,{live[0]:{}})),sorted(live))
+        day=c.parse('2027-01-18T04:00:00+09:00')
+        free=c.allocation(day,set(),{})
+        self.assertEqual(sorted(s[11:16] for s in free),['10:00','12:30','17:30'])
+        one={'2027-01-18T20:00:00+09:00'}
+        free=c.allocation(day,one,{})
+        self.assertEqual(sorted(s[11:16] for s in free if s[:10]=='2027-01-18'),['10:00','17:30'])
+
+    def test_no_fourth_upload_across_cron_runs(self):
+        day=c.parse('2027-01-18T04:00:00+09:00')
+        book={}
+        for used in range(3):
+            free=c.allocation(day,set(book),book)
+            self.assertLessEqual(len(free),3-used)
+            key=free[0]
+            book[key]=dict(category='tribute' if c.is_tribute(key) else 'food',
+                           state='pending' if used==2 else 'confirmed',reservedAt=day.isoformat())
+        self.assertEqual(c.allocation(day.replace(hour=22),set(book),book),[])
+        self.assertTrue(c.allocation(day+dt.timedelta(days=1),set(book),book))
 
     def test_pending_nearby_or_four_already_booked(self):
         for busy in [{self.slot},{self.slot.replace('17:30','17:18')},

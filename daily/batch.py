@@ -25,7 +25,7 @@ def starters():
                    ccbaAsno=f'{no:06d}0000000')
 
 
-# Three different subjects a day, four contemporary fields equally represented in eight days.
+# Rotate three candidate fields for two regular slots. The third stays in the fallback pool.
 ROTATION=[
     ('technology','food','industry'),('sports','nature','technology'),
     ('food','sports','industry'),('sports','technology','history'),

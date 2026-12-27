@@ -11,13 +11,18 @@ API='https://www.googleapis.com/youtube/v3/'
 STATE='https://api.github.com/repos/'+REPO+'/contents/daily/ledger.json'
 KST=dt.timezone(dt.timedelta(hours=9))
 UTC=dt.timezone.utc
-START=dt.date(2027,1,15)
-CLOCKS=('08:00','12:30','20:00')
+START=dt.date(2026,12,28)
+CLOCKS=('10:00','12:30')
+MAX_DAILY=3
+MIN_GAP=2*60*60
 TRIBUTE_START=dt.date(2026,12,26)
 TRIBUTE_TIME='17:30'
 WORK=Path('queue')
 
 class Closed(RuntimeError):pass
+
+class Reservations(dict):
+    retry_after=None
 
 def check(ok,why):
     if not ok:raise Closed(why)
@@ -74,9 +79,10 @@ def fingerprint(s):
 def parse(s):
     return dt.datetime.fromisoformat(s.replace('Z','+00:00')).astimezone(KST)
 
-def inventory(token):
+def inventory(token,book=None):
+    by_topic={entry['topic']:slot for slot,entry in (book or {}).items()}
     playlist=channel(token)
-    slots=set(); topics=set(); titles=set(); variants={}; durations={}; page=''; completed=set()
+    slots={}; topics=set(); titles=set(); variants={}; durations={}; page=''; completed=set()
     for _ in range(100):
         params=dict(playlistId=playlist,part='contentDetails',maxResults=50)
         if page:params['pageToken']=page
@@ -88,12 +94,19 @@ def inventory(token):
             for it in data:
                 st=it['status'];sn=it['snippet']
                 check(sn['channelId']==CHANNEL,'Inventory channel mismatch')
-                if 'publishAt' in st:slots.add(parse(st['publishAt']).isoformat())
-                elif st.get('privacyStatus')=='public':slots.add(parse(sn['publishedAt']).isoformat())
+                if 'publishAt' in st:slots[it['id']]=parse(st['publishAt']).isoformat()
+                elif st.get('privacyStatus')=='public':slots[it['id']]=parse(sn['publishedAt']).isoformat()
                 titles.add(fingerprint(sn['title']))
                 for tag in sn.get('tags',[]):
                     if re.fullmatch('kd-[0-9a-f]{24}',tag):
                         topics.add(tag[3:])
+                        # A tagged public video can appear a few seconds after its
+                        # planned time. Never collapse unrelated simultaneous videos.
+                        planned=by_topic.get(tag[3:])
+                        if planned and st.get('privacyStatus')=='public':
+                            actual=slots[it['id']]
+                            if actual[:10]==planned[:10] and abs((parse(actual)-parse(planned)).total_seconds())<120:
+                                slots[it['id']]=planned
                         if st.get('publishAt') and st.get('uploadStatus')=='processed':
                             completed.add((parse(st['publishAt']).isoformat(),tag[3:]))
                     if tag in ('kd-style-story','kd-style-brisk'):
@@ -107,7 +120,7 @@ def inventory(token):
         page=result.get('nextPageToken')
         if not page:break
     else:raise Closed('Inventory pagination incomplete')
-    return slots,topics,titles,variants,durations,completed
+    return list(slots.values()),topics,titles,variants,durations,completed
 
 def infer(rows,variants,durations):
     # A bounded experiment, not a causal claim. Give each film one vote.
@@ -173,60 +186,78 @@ def windows(now,book=None):
     # Only the existing day is eligible, never an extra blank day.
     next_day=last+dt.timedelta(days=1)
     confirmed=sum(1 for k,v in (book or {}).items() if k[:10]==str(next_day) and v['state']=='confirmed' and v.get('category')!='tribute')
-    if not extra and confirmed in (1,2):last=next_day
+    if not extra and 0<confirmed<len(CLOCKS):last=next_day
     while day<=last:
         for clock in CLOCKS:
             stamp=dt.datetime.combine(day,dt.time.fromisoformat(clock),KST)
             if stamp>=now+dt.timedelta(hours=3):yield stamp.isoformat()
         day+=dt.timedelta(days=1)
 
+def merge_slots(occupied,book):
+    # Preserve distinct videos at the same second. A matching ledger slot
+    # is a reservation for an existing video and does not take a second place.
+    result=list(occupied)
+    result.extend(set(book or {})-set(result))
+    return result
+
 def choose(now,occupied,book=None):
     free=[]
-    occupied=set(occupied)
+    occupied=merge_slots(occupied,book)
     for slot in windows(now,book):
         same=[v for v in occupied if v[:10]==slot[:10]]
-        regular=sum((book or {}).get(v,{}).get('category')!='tribute' for v in same)
-        if len(same)>=4 or regular>=3 or any(abs((parse(v)-parse(slot)).total_seconds())<1800 for v in same):continue
-        occupied.add(slot)
+        regular=sum(not is_tribute(v) and (book or {}).get(v,{}).get('category')!='tribute' for v in same)
+        if len(same)>=MAX_DAILY or regular>=len(CLOCKS):continue
+        if any(abs((parse(v)-parse(slot)).total_seconds())<MIN_GAP for v in same):continue
+        occupied.append(slot)
         free.append(slot)
-        if len(free)==3:break
+        if len(free)==len(CLOCKS):break
     return free
 
 def is_tribute(slot):
     return slot[11:16]==TRIBUTE_TIME
 
 def allocation(now,occupied,book):
-    # Keep the existing three-week queue. Fill a much nearer, independent
-    # tribute slot even on days already programmed manually with three films.
-    occupied=set(occupied)|set(book)
-    regular=choose(now,occupied,book)
-    occupied.update(regular)
+    if getattr(book,'retry_after',None) and now<book.retry_after:return []
+    # All production runs share the KST daily budget, including pending attempts.
+    # Existing entries without reservedAt still occupy their release dates.
+    sent=[v for v in book.values() if v.get('reservedAt') and parse(v['reservedAt']).date()==now.date()]
+    budget=MAX_DAILY-len(sent)
+    if budget<=0:return []
+    occupied=merge_slots(occupied,book)
+    tribute=[]
     today=now.date()
     for day in (today,today+dt.timedelta(days=1)):
+        if any(v.get('category')=='tribute' for v in sent):break
         if day<TRIBUTE_START:continue
         time=dt.datetime.combine(day,dt.time.fromisoformat(TRIBUTE_TIME),KST)
         if time<now+dt.timedelta(hours=3):continue
         same=[x for x in occupied if x[:10]==str(day)]
-        if len(same)>=4 or any(book.get(x,{}).get('category')=='tribute'
-                or abs((parse(x)-time).total_seconds())<1800 for x in same):continue
-        return [time.isoformat()]+regular
-    return regular
+        if len(same)>=MAX_DAILY or any(book.get(x,{}).get('category')=='tribute'
+                or abs((parse(x)-time).total_seconds())<MIN_GAP for x in same):continue
+        tribute=[time.isoformat()]
+        break
+    regular=choose(now,occupied+tribute,book)
+    return (tribute+regular)[:budget]
 
 def ledger():
     result=request(STATE+'?ref=main',token=os.environ['GH_STATE'],label='Read ledger')
     book=json.loads(base64.b64decode(result['content']))
     check(book.get('version')==1 and isinstance(book['slots'],dict),'State incompatible')
-    return result['sha'],book['slots']
+    slots=Reservations(book['slots'])
+    if 'uploadRetryAt' in book:slots.retry_after=parse(book['uploadRetryAt'])
+    return result['sha'],slots
 
 def save(sha,slots):
-    data=json.dumps(dict(version=1,slots=slots),sort_keys=True,indent=1).encode()+b'\n'
+    doc=dict(version=1,slots=slots)
+    if getattr(slots,'retry_after',None):doc['uploadRetryAt']=slots.retry_after.isoformat()
+    data=json.dumps(doc,sort_keys=True,indent=1).encode()+b'\n'
     payload=dict(message='Record Shorts scheduling checkpoint [skip ci]',branch='main',
                  sha=sha,content=base64.b64encode(data).decode())
     return request(STATE,'PUT',token=os.environ['GH_STATE'],body=payload,label='Write ledger')['content']['sha']
 
 def plan(token,now):
-    slots,topics,titles,variants,durations,completed=inventory(token)
     sha,book=ledger()
+    slots,topics,titles,variants,durations,completed=inventory(token,book)
     updated=False
     for slot,entry in book.items():
         if entry['state']=='pending':
@@ -239,6 +270,9 @@ def plan(token,now):
     recent=[book[k].get('angle','') for group in (True,False)
             for k in sorted(s for s in book if is_tribute(s)==group)[-6:]]
     for v in book.values():topics.add(v['topic'])
+    # Count only live public/scheduled videos here. No titles or private IDs in logs.
+    counts=[sum(s[:10]==str(now.date()+dt.timedelta(days=i)) for s in slots) for i in range(1,22)]
+    print('Live KST counts for 21 days from',now.date()+dt.timedelta(days=1),*counts)
     free=allocation(now,slots,book)
     if os.getenv('GITHUB_EVENT_NAME')=='push' and os.getenv('TRIBUTE_PREVIEW')=='true':
         free=[s for s in free if is_tribute(s)]
@@ -256,7 +290,9 @@ def plan(token,now):
             continue
         j=CLOCKS.index(slot[11:16])
         other='brisk' if pick=='story' else 'story'
-        style=(other if j==now.toordinal()%3 else pick) if pick else ['story','brisk'][(j+(parse(slot).date()-START).days)%2]
+        # Keep one exploratory regular slot per three broadcasts.
+        index=(parse(slot).date()-START).days*len(CLOCKS)+j
+        style=(other if index%3==1 else pick) if pick else ['story','brisk'][(j+(parse(slot).date()-START).days)%2]
         items.append(dict(slot=slot,variant=style))
     booked={k:v.get('category','history') for k,v in book.items() if k[:10] in {s[:10] for s in free}}
     WORK.mkdir(exist_ok=True)
@@ -304,8 +340,8 @@ def status(token,video,slot):
 def upload(token,slot,folder):
     item,meta,path=validate(folder)
     topic=fingerprint(item['topic']);title=fingerprint(meta['title'])
-    slots,topics,titles,_,_,_=inventory(token)
     sha,book=ledger()
+    slots,topics,titles,_,_,_=inventory(token,book)
     now=dt.datetime.now(KST)
     check(slot in allocation(now,slots,book),'Slot unavailable or too close')
     check(topic not in topics and title not in titles and
@@ -313,9 +349,8 @@ def upload(token,slot,folder):
     category=item.get('category','history')
     today=[v.get('category','history') for k,v in book.items() if k[:10]==slot[:10]]
     check((category=='tribute')==is_tribute(slot),'Incorrect programme for time')
-    if is_tribute(slot) or slot[:10]>='2027-01-16':
-        check(category not in today,'Category already scheduled today')
-        if category in ('nature','history'):check(not set(today)&{'nature','history'},'Heritage quota')
+    check(category not in today,'Category already scheduled today')
+    if category in ('nature','history'):check(not set(today)&{'nature','history'},'Heritage quota')
     tags=['kd-section-'+category,'kd-'+topic,'kd-style-'+item['variant'],item['topic'],'한국의발견','Shorts']
     payload=dict(snippet=dict(title=meta['title'],description=meta['description'],tags=tags,
                        categoryId={'technology':'28','sports':'17'}.get(category,'27'),defaultLanguage='ko',defaultAudioLanguage='ko'),
@@ -331,7 +366,7 @@ def upload(token,slot,folder):
     # response must never be retried blindly, even after the runner disappears.
     angle=item.get('angle','')
     check(not angle or re.fullmatch('[0-9a-f]{24}',angle),'Bad angle fingerprint')
-    book[slot]=dict(topic=topic,state='pending',angle=angle,category=category)
+    book[slot]=dict(topic=topic,state='pending',angle=angle,category=category,reservedAt=now.isoformat())
     sha=save(sha,book)
     result=request(location,'PUT',token,path.read_bytes(),{'Content-Type':'video/mp4'},
                    label='Send video',session='stream')
@@ -352,7 +387,7 @@ def main():
               and os.environ.get('PUBLISH')=='true','Publishing disabled')
         tasks=read(WORK/'plan.json')['tasks']
         extras=sum(is_tribute(task['slot']) for task in tasks)
-        check(extras<=1 and len(tasks)-extras<=3,'Batch limit')
+        check(extras<=1 and len(tasks)-extras<=len(CLOCKS) and len(tasks)<=MAX_DAILY,'Batch limit')
         count=0
         for i,task in enumerate(tasks):
             folder=WORK/str(i)
@@ -362,8 +397,11 @@ def main():
             if not (folder/'delivery.json').is_file():raise Closed('Missing completed video')
             try:upload(auth(),task['slot'],folder)
             except Closed as err:
-                if str(err)=='Begin insert HTTP 400 uploadLimitExceeded':
-                    print('::warning::YouTube upload limit. Slot stays open for the next eligible run:',task['slot'])
+                if str(err).endswith(' uploadLimitExceeded'):
+                    sha,book=ledger()
+                    book.retry_after=dt.datetime.now(KST)+dt.timedelta(hours=24)
+                    save(sha,book)
+                    print('::warning::YouTube upload limit. Paused until',book.retry_after.isoformat())
                     return
                 raise
             count+=1
