@@ -58,13 +58,17 @@ def fetch(url, path, expected, algo="sha256", limit=300_000_000):
                 pause=max(60*(k+1),int(hint or "0"))
             print(f"Retry {path.name} in {pause}s",flush=True)
             time.sleep(pause)
+def install_fonts():
+    for f,sha in read(ROOT/"assets.json").items():
+        if f.endswith(".otf"):
+            fetch(FONT+f,CACHE/f,sha)
+
 def install(voice="F1"):
+    install_fonts()
     for f,sha in read(ROOT/"assets.json").items():
         if f.startswith("voice_styles/") and f!=f"voice_styles/{voice}.json":
             continue
-        if f.endswith(".otf"):
-            fetch(FONT+f,CACHE/f,sha)
-        else:
+        if not f.endswith(".otf"):
             fetch(f"{MODEL}/resolve/{REV}/{f}",CACHE/"model"/f,sha)
 def normalize(text):
     return re.sub(r"[\s,.\u00ad\u200b]+","",unicodedata.normalize('NFKC',text)).casefold()

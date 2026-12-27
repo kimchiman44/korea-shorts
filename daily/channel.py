@@ -271,13 +271,18 @@ def plan(token,now):
             for k in sorted(s for s in book if is_tribute(s)==group)[-6:]]
     for v in book.values():topics.add(v['topic'])
     # Count only live public/scheduled videos here. No titles or private IDs in logs.
-    counts=[sum(s[:10]==str(now.date()+dt.timedelta(days=i)) for s in slots) for i in range(1,22)]
-    print('Live KST counts for 21 days from',now.date()+dt.timedelta(days=1),*counts)
+    days=[str(now.date()+dt.timedelta(days=i)) for i in range(1,22)]
+    counts={day:0 for day in days}
+    for s in slots:
+        if s[:10] in counts:counts[s[:10]]+=1
+    exceptions=[f'{day} {n}편' for day,n in counts.items() if n!=MAX_DAILY]
+    print(f'::notice title=YouTube KST::예약 {days[0]} ~ {days[-1]} 중 '
+          f'{len(days)-len(exceptions)}일은 각 {MAX_DAILY}편. 나머지 날짜는 '+(', '.join(exceptions) or '없음'))
     free=allocation(now,slots,book)
     if os.getenv('GITHUB_EVENT_NAME')=='push' and os.getenv('TRIBUTE_PREVIEW')=='true':
         free=[s for s in free if is_tribute(s)]
     pick,tribute_pick=learn(token,now.date(),variants,durations)
-    print('Channel verified. Available KST slots:', ', '.join(free) or 'none')
+    print('::notice title=KST::Channel verified. Available KST slots:', ', '.join(free) or 'none')
     items=[]
     for i,slot in enumerate(free):
         if is_tribute(slot):
@@ -374,7 +379,7 @@ def upload(token,slot,folder):
     status(token,result['id'],slot)
     book[slot]['state']='confirmed'
     save(sha,book)
-    print('CONFIRMED',slot,flush=True)
+    print('::notice title=YouTube KST::CONFIRMED',slot,flush=True)
 
 def main():
     check(os.environ.get('GITHUB_REPOSITORY')==REPO and os.environ.get('GITHUB_REF')=='refs/heads/main',
