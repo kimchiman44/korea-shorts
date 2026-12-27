@@ -21,6 +21,13 @@
    "state": "confirmed",
    "topic": "2c0cab37cd49e1b3870572a1"
   },
+  "2026-12-29T17:30:00+09:00": {
+   "angle": "cbd0cdd97360100bf396cbee",
+   "category": "tribute",
+   "reservedAt": "2026-12-28T02:37:24.817757+09:00",
+   "state": "pending",
+   "topic": "cbd0cdd97360100bf396cbee"
+  },
   "2027-01-15T08:00:00+09:00": {
    "reservedAt": "2026-12-25T10:45:27+09:00",
    "state": "confirmed",
