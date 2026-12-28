@@ -1,5 +1,6 @@
 """Privileged boundary. Run with python -I. No model, renderer or pip imports."""
 import base64, datetime as dt, hashlib, json, os, re, statistics, sys, time
+from collections import Counter
 from pathlib import Path
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.parse import urlencode, urlsplit
@@ -23,6 +24,7 @@ class Closed(RuntimeError):pass
 
 class Reservations(dict):
     retry_after=None
+    slot_floor=None
 
 def check(ok,why):
     if not ok:raise Closed(why)
@@ -194,10 +196,15 @@ def windows(now,book=None):
         day+=dt.timedelta(days=1)
 
 def merge_slots(occupied,book):
-    # Preserve distinct videos at the same second. A matching ledger slot
-    # is a reservation for an existing video and does not take a second place.
+    # A playlist page can omit existing manual reservations. Take the largest
+    # count at each KST minute without adding the same video twice. Preserve
+    # exact live times for the spacing check, including multiple simultaneous IDs.
     result=list(occupied)
-    result.extend(set(book or {})-set(result))
+    needed=Counter(getattr(book,'slot_floor',None) or {})
+    needed |= Counter((book or {}).keys())
+    visible=Counter(v[:16] for v in result)
+    for stamp,n in needed.items():
+        result.extend([stamp]*max(0,n-visible[stamp[:16]]))
     return result
 
 def choose(now,occupied,book=None):
@@ -245,10 +252,15 @@ def ledger():
     check(book.get('version')==1 and isinstance(book['slots'],dict),'State incompatible')
     slots=Reservations(book['slots'])
     if 'uploadRetryAt' in book:slots.retry_after=parse(book['uploadRetryAt'])
+    slots.slot_floor=book.get('slotFloor',{})
+    check(isinstance(slots.slot_floor,dict) and all(
+        type(n) is int and 1<=n<=5000 and parse(k).isoformat()==k and k[16:]==':00+09:00'
+        for k,n in slots.slot_floor.items()),'Invalid reservation counts')
     return result['sha'],slots
 
 def save(sha,slots):
     doc=dict(version=1,slots=slots)
+    if getattr(slots,'slot_floor',None):doc['slotFloor']=slots.slot_floor
     if getattr(slots,'retry_after',None):doc['uploadRetryAt']=slots.retry_after.isoformat()
     data=json.dumps(doc,sort_keys=True,indent=1).encode()+b'\n'
     payload=dict(message='Record Shorts scheduling checkpoint [skip ci]',branch='main',
@@ -278,6 +290,9 @@ def plan(token,now):
     exceptions=[f'{day} {n}편' for day,n in counts.items() if n!=MAX_DAILY]
     print(f'::notice title=YouTube KST::예약 {days[0]} ~ {days[-1]} 중 '
           f'{len(days)-len(exceptions)}일은 각 {MAX_DAILY}편. 나머지 날짜는 '+(', '.join(exceptions) or '없음'))
+    guarded=merge_slots(slots,book)
+    held=sum(s[:10] in counts for s in guarded)-sum(counts.values())
+    if held:print('::notice title=KST::Additional occupied slots from verified records:',held)
     free=allocation(now,slots,book)
     if os.getenv('GITHUB_EVENT_NAME')=='push' and os.getenv('TRIBUTE_PREVIEW')=='true':
         free=[s for s in free if is_tribute(s)]

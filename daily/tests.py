@@ -43,6 +43,23 @@ class Scheduling(unittest.TestCase):
         self.assertFalse(c.allocation(until-dt.timedelta(seconds=1),[],restored))
         self.assertTrue(c.allocation(until,[],restored))
 
+    def test_verified_reservations_survive_partial_inventory(self):
+        now=c.parse('2027-01-04T04:00:00+09:00')
+        early,mid,late=['2027-01-04T'+h+':00+09:00' for h in ('08:00','12:30','20:00')]
+        book=c.Reservations({mid:dict(state='confirmed',category='food')})
+        book.slot_floor={early:1,mid:2,late:1}
+        for visible in ([],[mid],[early,mid,mid,late],[early.replace('08:00:00','08:00:25'),mid]):
+            held=c.merge_slots(visible,book)
+            self.assertEqual(len(held),4)
+            self.assertEqual(c.merge_slots(held,book),held)
+            self.assertFalse(any(k[:10]==early[:10] for k in c.allocation(now,visible,book)))
+        self.assertEqual(len(c.merge_slots([mid]*3,book)),5)
+        with patch.dict(c.os.environ,{'GH_STATE':'test'}),patch.object(c,'request') as api:
+            api.return_value={'content':{'sha':'new'}}
+            c.save('old',book)
+            api.return_value={'content':api.call_args.kwargs['body']['content'],'sha':'new'}
+            self.assertEqual(c.ledger()[1].slot_floor,book.slot_floor)
+
     def test_live_inventory_keeps_simultaneous_uploads(self):
         topic='a'*24
         planned='2027-01-18T08:00:00+09:00'
