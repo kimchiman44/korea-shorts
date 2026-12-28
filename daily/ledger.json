@@ -166,6 +166,13 @@
    "reservedAt": "2026-12-29T06:45:49.771606+09:00",
    "state": "confirmed",
    "topic": "ca5e22013eb228fabda422d5"
+  },
+  "2027-01-18T12:30:00+09:00": {
+   "angle": "f10dbd2cd06605b4aaeb3d14",
+   "category": "sports",
+   "reservedAt": "2026-12-29T06:46:26.265473+09:00",
+   "state": "pending",
+   "topic": "f10dbd2cd06605b4aaeb3d14"
   }
  },
  "version": 1
