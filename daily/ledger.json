@@ -196,6 +196,13 @@
    "reservedAt": "2026-12-30T04:12:16.013644+09:00",
    "state": "confirmed",
    "topic": "3103dc7a8412c8db8e39b48a"
+  },
+  "2027-01-20T10:00:00+09:00": {
+   "angle": "fc5d0e26e2bd793eb6ffd3e1",
+   "category": "food",
+   "reservedAt": "2026-12-30T04:12:54.269835+09:00",
+   "state": "pending",
+   "topic": "fc5d0e26e2bd793eb6ffd3e1"
   }
  },
  "version": 1
