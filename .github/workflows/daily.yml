@@ -22,6 +22,9 @@ on:
       - '.github/workflows/daily.yml'
       - 'daily/*.py'
       - 'daily/tribute.json'
+      - 'daily/openings.json'
+      - '.agents/skills/**'
+      - 'studio/edit.py'
 permissions:
   contents: read
 concurrency:
@@ -35,9 +38,11 @@ jobs:
     permissions:
       contents: write
     env:
+      CHECK_FEEDBACK: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[check-feedback]') }}
       TRIBUTE_PREVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[check-tribute]') }}
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '2'
+      YT_FEEDBACK: ${{ vars.YT_FEEDBACK || 'on' }}
       PYTHONUTF8: '1'
       EXTRA_DAY: ${{ inputs.extra_day == true }}
       PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
@@ -67,7 +72,10 @@ jobs:
         if: steps.plan.outputs.count != '0' || github.event_name == 'push'
         run: |
           .venv/bin/python -c "from studio.base import install_fonts; install_fonts()"
-          .venv/bin/python -m unittest studio.tests daily.tests
+          .venv/bin/python -m unittest studio.tests daily.tests daily.test_insights daily.test_skill_tools daily.test_editorial
+      - name: Check analysis without exposing private metrics or rendering
+        if: github.event_name == 'push' && env.CHECK_FEEDBACK == 'true' && env.YT_FEEDBACK != 'off'
+        run: .venv/bin/python -B -m daily.preview_feedback --insights queue/plan.json > /dev/null
       - name: Render on hosted Linux
         if: steps.plan.outputs.count != '0' && (github.event_name != 'push' || env.TRIBUTE_PREVIEW == 'true')
         run: .venv/bin/python -u -m daily.batch
@@ -86,6 +94,7 @@ jobs:
           if-no-files-found: ignore
           path: |
             queue/*/qa.json
+            queue/*/editorial.json
             queue/*/QA.md
             queue/*/contact.jpg
             queue/*/thumbnail.jpg

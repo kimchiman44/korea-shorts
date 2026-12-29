@@ -4,6 +4,8 @@ from datetime import date
 from .channel import WORK, read, fingerprint, validate
 from .heritage import Skip, record, photos
 from .film import make
+from . import editorial
+from studio.base import write, validate as validate_episode
 from .scripts import feature, FEATURES
 from .explore import candidates, auto
 from .desk import SEEDS, prepare
@@ -54,22 +56,22 @@ def seeds(category,when,topics):
     for row in SEEDS.values():
         if row['category']==category and fingerprint(row['topic']) not in topics:yield row
 
-def profiles(category,when,topics):
+def profiles(category,when,topics,profile=None):
     from . import feeds,markets
     if category=='tribute':
         from .tribute import candidates as tributes
         yield from tributes(when,topics)
         return
-    yield from seeds(category,when,topics)
+    yield from editorial.rank(seeds(category,when,topics),profile)
     days=(when-date(2027,1,16)).days
-    primary=feeds.candidates(category,when,topics)
+    primary=feeds.candidates(category,when,topics,cards=editorial.rank(feeds.CLIPS,profile))
     if category=='sports':
         events=feeds.events(when,topics)
         streams=[events,primary] if days>9 and days%3==0 else [primary,events]
     else:
         # Rotate products and the preferred field for trade. Keep the first
         # serviceable alternate accessible even after failed image searches.
-        exports=markets.options(category,when,topics)
+        exports=markets.options(category,when,topics,rank=lambda rows: editorial.rank(rows,profile))
         countries=markets.regions(category,when,topics)
         prefer=days>=4 and ('food','technology','industry')[days%3]==category
         streams=[exports,primary,countries] if prefer else [primary,exports,countries]
@@ -85,16 +87,16 @@ def history_candidates(category,when,topics):
     for row in candidates(when):
         if ('nature' if row['ccbaKdcd'] in ('15','16') else 'history')==category:yield row
 
-def produce(i,task,topics,titles,lenses,seen,booked):
+def produce(i,task,topics,titles,lenses,seen,booked,profile=None):
     folder=WORK/str(i)
     if folder.exists():raise RuntimeError('Dirty working directory')
     pending=WORK/f'review-{i}'
     slot=task['slot']
     when=date.fromisoformat(slot[:10])
     rejections=Counter()
-    for category in priority(slot,booked):
+    for category in editorial.categories(list(priority(slot,booked)),profile):
         land=category in LAND
-        options=(history_candidates if land else profiles)(category,when,topics)
+        options=history_candidates(category,when,topics) if land else profiles(category,when,topics,profile)
         tested=0
         for row in options:
             name=row['ccbaMnm1'] if land else row['topic']
@@ -122,10 +124,22 @@ def produce(i,task,topics,titles,lenses,seen,booked):
                     ep,assets=prepare(row)
                 title=fingerprint(ep['title'])
                 if title in titles:raise Skip('existing title')
+                if profile:
+                    try:
+                        candidate,receipt=editorial.decide(ep,profile,blocked=lambda t:fingerprint(t) in titles)
+                        validate_episode(candidate)
+                    except (ImportError,KeyError,TypeError,ValueError,IndexError,OSError):
+                        print('Optional copy comparison unavailable. Keeping reviewed script.',flush=True)
+                    else:
+                        ep=dict(candidate,editorial=receipt)
+                        title=fingerprint(ep['title'])
+                if title in titles:raise Skip('existing title')
                 print('Producing',category,ep['topic'],flush=True)
                 make(pending,ep,assets,task['variant'])
                 item,_,_=validate(pending)
                 if item['category']!=category:raise Skip('wrong section')
+                if ep.get('editorial'):
+                    write(pending/'editorial.json',ep['editorial'])
                 pending.rename(folder)
                 topics.add(topic);titles.add(title);lenses.add(ep['angle'])
                 booked[slot]=category
@@ -150,11 +164,20 @@ def main():
     topics=set(plan['topics']);titles=set(plan['titles'])
     lenses=set(plan.get('angles',[]));seen=set()
     booked=dict(plan.get('booked',{}))
+    profile=None
+    if 'insights' in plan:
+        try:
+            analysis=editorial.analyze(plan['insights'])
+            # Private, ephemeral report. It is not included in Actions artifacts.
+            write(WORK/'editorial-report.json',analysis)
+            profile=analysis
+        except (ImportError,KeyError,TypeError,ValueError,IndexError,OverflowError,OSError):
+            print('Optional editorial analysis unavailable. Keeping original order.',flush=True)
     passed=0
     for i,task in enumerate(plan['tasks']):
         print('Making',task['slot'],flush=True)
         try:
-            produce(i,task,topics,titles,lenses,seen,booked)
+            produce(i,task,topics,titles,lenses,seen,booked,profile)
             passed+=1
         except Skip:
             (WORK/f'held-{i}').write_text('held',encoding='utf8')

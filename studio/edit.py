@@ -1,11 +1,13 @@
 """Full-bleed editorial shots, animated masks, live clips and kinetic captions."""
+import re
 import subprocess
+import unicodedata
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 from .base import W,H,FPS,require
 from .commons import local
-from .graphics import scene_label,lettering,annotate,route,fit,txt,PALETTE,ease,IVORY
+from .graphics import scene_label,lettering,annotate,route,fit,font,txt,PALETTE,ease,IVORY
 cv2.setNumThreads(3)
 
 def frame_source(asset):
@@ -49,6 +51,32 @@ def shade(heavier=False):
     alpha=np.interp(np.arange(H),[0,155,315,530,830,1030,1250,1410,1740,1920],
                     [160,126,76,86 if heavier else 9,64 if heavier else 0,40,153,155,92,139])
     return Image.fromarray(np.repeat(alpha.astype('uint8')[:,None],W,axis=1))
+
+class InvalidCover(ValueError):
+    pass
+
+def daily_cover(draw,lines,color):
+    """Render the selected pairing only, with room for the Shorts interface."""
+    if not isinstance(lines,(tuple,list)) or len(lines)!=2 or any(
+            not isinstance(t,str) or len(t.splitlines())!=1 for t in lines):
+        raise InvalidCover('Expected two thumbnail lines')
+    keys=[re.sub(r'[^가-힣a-z0-9]','',unicodedata.normalize('NFKC',t).lower()) for t in lines]
+    if not all(keys) or keys[0]==keys[1] or any(
+            word in ''.join(keys) for word in ('한국의발견','ai합성음성')):
+        raise InvalidCover('Invalid thumbnail copy')
+    boxes=[]
+    for j,line in enumerate(lines):
+        xy=(78,1110+172*j)
+        size=fit(line,138,807)
+        box=draw.textbbox(xy,line,font=font(size,'Black'),anchor='lm',stroke_width=5)
+        left,top,right,bottom=box
+        if size<42 or not (52<=left<right<=910 and 220<=top<bottom<=1480) or (
+                boxes and boxes[-1][3]+8>top):
+            raise InvalidCover('Thumbnail outside safe area')
+        boxes.append(box)
+        txt(draw,xy,line,size,IVORY if j==0 else color,w='Black',stroke=5)
+    return boxes
+
 def cover(ep,asset,scene,path):
     a=frame_source(asset)
     if isinstance(a,cv2.VideoCapture):
@@ -58,13 +86,16 @@ def cover(ep,asset,scene,path):
     im.paste((4,14,23),(0,0,W,H),shade())
     d=ImageDraw.Draw(im)
     c=PALETTE[ep['style']]
-    if scene["effect"]=="bill":
-        annotate(im,scene,.94,point,c)
-    txt(d,(74,208),"한국의 발견",43,stroke=2)
-    d.line((76,259,175,259),fill=c,width=7)
-    for j,line in enumerate(ep['cover']):
-        txt(d,(68,1150+j*153),line,fit(line,141,840),IVORY if j==0 else c,w="Black",stroke=5)
-    txt(d,(77,1475),ep['topic'],43,stroke=2)
+    if ep.get('id','').startswith('90_k'):
+        daily_cover(d,ep['cover'],c)
+    else:
+        if scene["effect"]=="bill":
+            annotate(im,scene,.94,point,c)
+        txt(d,(74,208),"한국의 발견",43,stroke=2)
+        d.line((76,259,175,259),fill=c,width=7)
+        for j,line in enumerate(ep['cover']):
+            txt(d,(68,1150+j*153),line,fit(line,141,840),IVORY if j==0 else c,w="Black",stroke=5)
+        txt(d,(77,1475),ep['topic'],43,stroke=2)
     im.save(path,quality=96,subsampling=0)
 def render(ep,scenes,assets,folder,preview=False):
     palette=ep["style"];lut=contrast(palette);color=PALETTE[palette]

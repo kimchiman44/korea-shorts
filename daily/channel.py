@@ -1,5 +1,5 @@
 """Privileged boundary. Run with python -I. No model, renderer or pip imports."""
-import base64, datetime as dt, hashlib, json, os, re, statistics, sys, time
+import base64, datetime as dt, hashlib, json, math, os, re, statistics, sys, time
 from collections import Counter
 from pathlib import Path
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -32,20 +32,21 @@ def check(ok,why):
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
-def request(url,method='GET',token='',body=None,headers=None,label='API',session=False):
+def request(url,method='GET',token='',body=None,headers=None,label='API',session=False,optional=False):
     h={'User-Agent':'Korea-Shorts-Schedule/1.0',**(headers or {})}
     if token:h['Authorization']='Bearer '+token
     if isinstance(body,dict):
         body=json.dumps(body,ensure_ascii=False).encode()
         h['Content-Type']='application/json'
     req=Request(url,data=body,method=method,headers=h)
-    for attempt in range(3 if method=='GET' else 1):
+    attempts=3 if method=='GET' and not optional else 1
+    for attempt in range(attempts):
         try:
-            with build_opener(NoRedirect()).open(req,timeout=360 if session else 45) as r:
+            with build_opener(NoRedirect()).open(req,timeout=6 if optional else 360 if session else 45) as r:
                 if session is True:return r.headers['Location']
                 return json.load(r)
         except HTTPError as e:
-            if e.code in (429,500,502,503,504) and attempt<2 and method=='GET':
+            if e.code in (429,500,502,503,504) and attempt+1<attempts:
                 time.sleep(3*(attempt+1));continue
             reason=''
             try:
@@ -55,7 +56,7 @@ def request(url,method='GET',token='',body=None,headers=None,label='API',session
             if not re.fullmatch('[a-zA-Z_]{1,45}',reason):reason=''
             raise Closed(f'{label} HTTP {e.code} {reason}') from None
         except (OSError,ValueError,KeyError):
-            if attempt==2 or method!='GET':raise Closed(label+' response unconfirmed') from None
+            if attempt+1>=attempts:raise Closed(label+' response unconfirmed') from None
             time.sleep(3)
 
 def auth():
@@ -81,7 +82,7 @@ def fingerprint(s):
 def parse(s):
     return dt.datetime.fromisoformat(s.replace('Z','+00:00')).astimezone(KST)
 
-def inventory(token,book=None):
+def inventory(token,book=None,sections=None):
     by_topic={entry['topic']:slot for slot,entry in (book or {}).items()}
     playlist=channel(token)
     slots={}; topics=set(); titles=set(); variants={}; durations={}; page=''; completed=set()
@@ -111,6 +112,8 @@ def inventory(token,book=None):
                                 slots[it['id']]=planned
                         if st.get('publishAt') and st.get('uploadStatus')=='processed':
                             completed.add((parse(st['publishAt']).isoformat(),tag[3:]))
+                    if sections is not None and tag.startswith('kd-section-') and tag[11:] in CATEGORIES:
+                        sections[it['id']]=tag[11:]
                     if tag in ('kd-style-story','kd-style-brisk'):
                         special='kd-section-tribute' in sn.get('tags',[])
                         variants[it['id']]=('tribute-' if special else '')+tag[9:]
@@ -136,16 +139,23 @@ def infer(rows,variants,durations):
             if abs(diff)>=4:return 'story' if diff>0 else 'brisk'
     return ''
 
-def learn(token,today,variants,durations):
+def learn(token,today,variants,durations,rows_out=None):
     params=dict(ids='channel==MINE',startDate=str(today-dt.timedelta(days=32)),
                 endDate=str(today-dt.timedelta(days=3)),dimensions='video',
                 metrics='views,averageViewPercentage',sort='-views',maxResults=200)
     try:
         report=request('https://youtubeanalytics.googleapis.com/v2/reports?'+urlencode(params),
                        token=token,label='Analytics')
-        pick,tribute_pick=preferences(report.get('rows',[]),variants,durations)
+        rows=[(video,int(views),float(percent)) for video,views,percent in report.get('rows',[])
+              if isinstance(video,str) and percent is not None and int(views)>=0
+              and math.isfinite(float(percent)) and float(percent)>=0]
+        pick,tribute_pick=preferences(rows,variants,durations)
+        if rows_out is not None:rows_out.extend(rows)
         print('Analytics connected. '+('Weighted pacing.' if pick else 'Balanced exploration.'))
         return pick,tribute_pick
+    except (TypeError,AttributeError,ValueError,KeyError,OverflowError):
+        print('::warning::Unrecognized Analytics response. Using balanced exploration.')
+        return '',''
     except Closed as exc:
         print('::warning::'+str(exc)+'; use balanced exploration')
         return '',''
@@ -267,9 +277,29 @@ def save(sha,slots):
                  sha=sha,content=base64.b64encode(data).decode())
     return request(STATE,'PUT',token=os.environ['GH_STATE'],body=payload,label='Write ledger')['content']['sha']
 
+def read_insights(token,today,variants,durations,sections,rows):
+    """Only the trusted stdlib adapter runs with authorization. No skill code here."""
+    import importlib.util
+    path=Path(__file__).resolve().with_name('insights.py')
+    check(path.resolve()==path and path.is_file(),'Unexpected analysis path')
+    spec=importlib.util.spec_from_file_location('_channel_insights',path)
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    def metadata(token,resource,**params):
+        check(resource in ('channels','playlistItems','videos'),'Unsupported read')
+        return request(API+resource+'?'+urlencode(params),token=token,label=resource,optional=True)
+
+    def analytics(url,*,token,label):
+        check(url.startswith('https://youtubeanalytics.googleapis.com/v2/reports?'),'Unsupported report')
+        return request(url,token=token,label=label,optional=True)
+
+    return module.collect(metadata,analytics,token,today,variants,durations,sections,rows=rows)
+
 def plan(token,now):
     sha,book=ledger()
-    slots,topics,titles,variants,durations,completed=inventory(token,book)
+    sections={}
+    slots,topics,titles,variants,durations,completed=inventory(token,book,sections)
     updated=False
     for slot,entry in book.items():
         if entry['state']=='pending':
@@ -296,7 +326,24 @@ def plan(token,now):
     free=allocation(now,slots,book)
     if os.getenv('GITHUB_EVENT_NAME')=='push' and os.getenv('TRIBUTE_PREVIEW')=='true':
         free=[s for s in free if is_tribute(s)]
-    pick,tribute_pick=learn(token,now.date(),variants,durations)
+    rows=[]
+    pick,tribute_pick=learn(token,now.date(),variants,durations,rows)
+    # Never pass private analytics to logs, artifacts, the public ledger or the NAS.
+    insights=None
+    push=os.getenv('GITHUB_EVENT_NAME')=='push'
+    preview=push and os.getenv('CHECK_FEEDBACK')=='true' and os.getenv('PUBLISH')!='true'
+    if os.getenv('YT_FEEDBACK','on')!='off' and (preview or (free and not push)):
+        try:
+            insights=read_insights(token,now.date(),variants,durations,sections,rows)
+            print('Read-only analysis completed. Optional data gaps:',len(insights['warnings']))
+            if preview:
+                print('::notice title=Analysis sources::Aggregate / curves / public sample available:',
+                      bool(insights['channel']),bool(insights['curves']),len(insights['competitors'])>=4)
+                if insights['warnings']:
+                    print('::notice title=Analysis gaps::',', '.join(insights['warnings']))
+        except Exception:
+            insights=None
+            print('::warning::Optional analysis unavailable. Retaining existing selection.')
     print('::notice title=KST::Channel verified. Available KST slots:', ', '.join(free) or 'none')
     items=[]
     for i,slot in enumerate(free):
@@ -316,7 +363,9 @@ def plan(token,now):
         items.append(dict(slot=slot,variant=style))
     booked={k:v.get('category','history') for k,v in book.items() if k[:10] in {s[:10] for s in free}}
     WORK.mkdir(exist_ok=True)
-    (WORK/'plan.json').write_text(json.dumps(dict(tasks=items,topics=sorted(topics),titles=sorted(titles),angles=recent,booked=booked)),encoding='utf8')
+    payload=dict(tasks=items,topics=sorted(topics),titles=sorted(titles),angles=recent,booked=booked)
+    if insights is not None:payload['insights']=insights
+    (WORK/'plan.json').write_text(json.dumps(payload),encoding='utf8')
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('count='+str(len(items)),file=f)
 

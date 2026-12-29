@@ -1,0 +1,29 @@
+{
+  "source": "https://github.com/Jakeschincariol/youtube-agent-skill",
+  "ref": "main",
+  "reviewed": "2026-12-29",
+  "license": "MIT",
+  "provenance": "Web text snapshot. SHA-256 over UTF-8 nonblank lines without trailing whitespace, joined with LF including a final LF. Not upstream blob or commit IDs.",
+  "sha256": {
+    "LICENSE": "2c305761c67af0a2179ec431846e1d9e595db45b5cd9240272d3bb7504390c66",
+    "skills/yt-audit/SKILL.md": "9fa96560b312dfd5dda3403c83d7705e659cc65760c0d00902b79a1b65d098c6",
+    "skills/yt-chapters/SKILL.md": "a67775ea5043320978adb73ffcfa90522797f8f7aa7df1fcc615655e9717b051",
+    "skills/yt-chapters/chapters.py": "84eef82a3ce4ba04cb2a394668bb0dff62dd69b75a1090fd7d5852a42403fa97",
+    "skills/yt-comment/SKILL.md": "e5d852e6517dd035f402cf73ca179099900b32e097b6c47bb141c6ccbf299962",
+    "skills/yt-edit/SKILL.md": "9665a19da566445557c7b99acbe3c84f0b735d8f2683cdf511973359558a51bf",
+    "skills/yt-edit/deadair.py": "908fa8d2109da6c79a3cebc64160232421644751268b37d7b1da4d8ced6c865d",
+    "skills/yt-package/SKILL.md": "c54d85418c264247973c860c23873af29248e7da45ed85081f513ed8aa6cb220",
+    "skills/yt-package/title.py": "2df38ce0a08d1526a2fc026e3479195a1ccc99c54bf8101e719e33d624dbd4b9",
+    "skills/yt-plan/SKILL.md": "0578c4b1ce5b7f73a0cc0b0c27d634d706badecb52d1d8b831f5bf68fa42b326",
+    "skills/yt-retention/SKILL.md": "99b0ddff02879690cbc1974a39b512b67ed3f91f70f216eb1004124f1ec0a202",
+    "skills/yt-retention/retention.py": "732d685be243cd523ca31e2b53d883fbb515d23c5f56425b199e88c246aa5ada",
+    "skills/yt-script/SKILL.md": "66d8b56dffafae8302554af79683455922974335062d842a4fff77e5f6e4af74",
+    "skills/yt-script/hooks.json": "59f68d1c3e461f95466516a8674a030ff92f4154046928f11323ae404b055b75",
+    "skills/yt-script/hookscore.py": "a101156b5a48af369a9da5a4e5dd47af14babf23f230689d1cdeafcf0d729312",
+    "skills/yt-seo/SKILL.md": "9bf89590f1c845f8e8362a1c25bb31fb9df5b94d09f6d21f1a2294f683fcbe62",
+    "skills/yt-shorts/SKILL.md": "c3a94f44f6b818b206b797c1b6a827689c38ae1dcd08d76f84d15a49677f9137",
+    "skills/yt-viral/SKILL.md": "11600e9691fc5f8644bca255826b38f913bfbc8898b96fe3d7f2e70d21dfcd40",
+    "skills/yt-viral/swipe.py": "0ec02d643d2b6bef0719a9db4e41620b5043d9cf08c6eb371826c3969c5455a1",
+    "templates/voice.md": "e83e9631df640bdb8f7d3164264556f1d8006760c76ae814638acc8e9a51cf3b"
+  }
+}

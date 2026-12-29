@@ -4,6 +4,10 @@
 
 [Korea Discovery Daily](https://github.com/kimchiman44/korea-shorts/actions/workflows/daily.yml)가 공개 저장소의 GitHub 호스팅 표준 Ubuntu 서버에서 제작한다. 모든 날짜와 시각은 한국 기준이다. 이미 올린 동영상을 고치거나 지우지 않는다.
 
+### 다음 영상에 반영하는 분석
+
+[한국의 발견 쇼츠 제작 피드백](docs/youtube-agent-skill.md)에 Codex 스킬 11개, 한국어 도구 6개, 비교 표본 조건과 게시 없는 점검법을 정리했다. 기존 제작 단계에서 경쟁 채널의 반복 소재, 첫 3초와 중간 시청 비율, 제목과 두 줄 표지를 비교한다. [채널 제작 기준](.agents/skills/voice.md)은 정규편과 헌정편을 구분한다. 편집 점수와 실제 채널 성과는 따로 평가한다.
+
 ### 하루 세 편을 위한 시험 편성
 
 | 공개 시각 | 내용 |

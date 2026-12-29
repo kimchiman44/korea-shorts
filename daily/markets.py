@@ -97,12 +97,13 @@ def report(s,when):
             graph={left:v1,right:v2},bars={left:[a,b,old,new,v1,v2,0],right:[a,b,old,new,v1,v2,1]},
             measure='유럽연합의 한국산 수입액',facts=[f])
 
-def options(section,when,topics):
+def options(section,when,topics,rank=None):
     tried=0
     group=[s for s in CATALOG if s['category']==section]
     if not group:return
     offset=when.toordinal()%len(group)
-    for s in group[offset:]+group[:offset]:
+    ordered=group[offset:]+group[:offset]
+    for s in (rank(ordered) if rank else ordered):
         # One episode per product per complete EU reporting year.
         limit=date.today().year-1
         if fingerprint(f"유럽연합의 한국산 {s['name']} 수입 {limit}년") in topics:continue

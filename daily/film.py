@@ -8,6 +8,7 @@ from studio.base import write, read, digest, require
 from studio.produce import package, storyboard, mix, audit
 from studio.graphics import txt, fit, ease
 from studio.voice import narrate
+from . import editorial
 from .heritage import Skip
 
 from .matching import arrange
@@ -179,6 +180,24 @@ def cut(ep,scenes,assets,variant):
             s['transition']='wipe'
         else:s['transition']='fade' if i in (3,10,15) and variant=='story' else ''
 
+def review_speech(ep,scenes):
+    """Flag gaps between actual synthesized phrases without changing any media."""
+    report=ep.get('editorial')
+    if not isinstance(report,dict) or not scenes:return
+    cues=[(s['speech_start'],s['speech_end'],s.get('spoken') or s.get('text','')) for s in scenes]
+    gaps=[current[0]-previous[1] for previous,current in zip(cues,cues[1:])]
+    floor=.45
+    try:
+        result=editorial.tool('edit').analyze(cues,floor=floor)
+    except (ImportError,OSError,ValueError,TypeError,KeyError,IndexError):
+        report['speech']={'unavailable':True}
+        return
+    # Never export the raw speech, diagnostic explanations, or local file paths.
+    report['speech']=dict(phrases=len(cues),openingEndSeconds=round(cues[0][1],3),
+                          maxGapSeconds=round(max(gaps,default=0),3),
+                          floorSeconds=floor,flags=[{k:cut[k] for k in ('kind','start','end')}
+                                                    for cut in result['cuts']])
+
 def make(folder,ep,assets,variant):
     folder.mkdir(parents=True,exist_ok=True)
     speed=1.025 if variant=='story' else 1.08
@@ -201,12 +220,16 @@ def make(folder,ep,assets,variant):
         speed=max(.9,min(1.24,speed*(1.10 if seconds>min(60,n*3) else .92)))
     else:raise Skip('duration')
     cut(ep,sc,assets,variant)
+    editorial.apply_cuts(sc,ep.get('trial'))
+    review_speech(ep,sc)
     mix(folder,sc,ep['style'])
     original,old=edit.camera,edit.annotate
     try:
         edit.camera=lambda a,s,p:camera(original,a,s,p)
         edit.annotate=annotate
         edit.render(ep,sc,assets,folder)
+    except edit.InvalidCover as exc:
+        raise Skip('quality') from exc
     finally:edit.camera,edit.annotate=original,old
     package(folder,ep,sc,assets,ep['sources'],'F1')
     qa=audit(folder,sc,assets)

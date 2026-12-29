@@ -160,8 +160,8 @@ def sport(s,event=None):
     return dict(s,title=title,cover=['한국 '+label,f'{n}개의 메달'],script=narrate(story),tag='올림픽기록',
                 label='종목 예시 · 해외 경기 포함',graph=graph,facts=[f,summary],sourceAt={15:1})
 
-def candidates(section,when,topics):
-    for s in CLIPS:
+def candidates(section,when,topics,cards=None):
+    for s in (CLIPS if cards is None else cards):
         if s['category']!=section or fingerprint(s['topic']) in topics:continue
         try:
             if s['kind']=='wdi':yield chart(s)

@@ -9,3 +9,4 @@ __pycache__/
 assets/
 output/
 work/
+/queue/
