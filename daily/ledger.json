@@ -89,6 +89,14 @@
    "state": "confirmed",
    "topic": "cbd0cdd97360100bf396cbee"
   },
+  "2026-12-29T22:45:49+09:00": {
+   "angle": "5f061b43cc9bd4df796e49e4",
+   "category": "industry",
+   "release": "manual-public",
+   "reservedAt": "2026-12-29T22:45:49.031032+09:00",
+   "state": "pending",
+   "topic": "5f061b43cc9bd4df796e49e4"
+  },
   "2027-01-04T10:00:00+09:00": {
    "angle": "7c45521fd16109afe76bcfc1",
    "category": "industry",
