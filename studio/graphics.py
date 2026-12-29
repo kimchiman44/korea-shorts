@@ -39,7 +39,9 @@ def lines_for(s,accent,big):
 def lettering(s,style,first=False):
     color=PALETTE[style]; big=first or s.get('tribute') or s.get('effect')=='end'
     accent=s['accent']; t=s['text']
-    rows=lines_for(t,accent,big)
+    rows=s.get('caption_rows') or lines_for(t,accent,big)
+    if s.get('caption_rows'):
+        require(len(rows)==2 and ' '.join(rows)==t,'Caption rows must preserve the script')
     if s.get('effect')=='bill': rows=["부리가 왜","이렇게 길까요?"]
     if s.get('effect')=='end': rows=["한 끼가","차려지는 곳입니다."]
     size=min(fit(line,96 if s.get("tribute") and not first else 111 if big else 84) for line in rows)

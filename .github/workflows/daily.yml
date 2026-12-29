@@ -39,6 +39,7 @@ jobs:
       contents: write
     env:
       CHECK_FEEDBACK: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[check-feedback]') }}
+      RAIL_PREVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[check-rail]') }}
       TRIBUTE_PREVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[check-tribute]') }}
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '2'
@@ -76,6 +77,18 @@ jobs:
       - name: Check analysis without exposing private metrics or rendering
         if: github.event_name == 'push' && env.CHECK_FEEDBACK == 'true' && env.YT_FEEDBACK != 'off'
         run: .venv/bin/python -B -m daily.preview_feedback --insights queue/plan.json > /dev/null
+      - name: Render the requested railway Short without publishing
+        if: github.event_name == 'push' && env.RAIL_PREVIEW == 'true' && env.PUBLISH == 'false'
+        run: .venv/bin/python -B -u -m daily.rail
+      - name: Keep the verified railway delivery for one day
+        if: success() && github.event_name == 'push' && env.RAIL_PREVIEW == 'true' && env.PUBLISH == 'false'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rail-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: queue/rail/
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
       - name: Render on hosted Linux
         if: steps.plan.outputs.count != '0' && (github.event_name != 'push' || env.TRIBUTE_PREVIEW == 'true')
         run: .venv/bin/python -u -m daily.batch

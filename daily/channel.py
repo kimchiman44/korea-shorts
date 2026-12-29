@@ -326,6 +326,12 @@ def plan(token,now):
     free=allocation(now,slots,book)
     if os.getenv('GITHUB_EVENT_NAME')=='push' and os.getenv('TRIBUTE_PREVIEW')=='true':
         free=[s for s in free if is_tribute(s)]
+    if os.getenv('RAIL_PREVIEW')=='true' and os.getenv('GITHUB_EVENT_NAME')=='push':
+        # Forecast only. Never add the projected time to tasks or the ledger.
+        tomorrow=dt.datetime.combine(now.date()+dt.timedelta(days=1),dt.time.min,KST)
+        future=[k for k in allocation(tomorrow,slots,book) if not is_tribute(k)
+                and not any(s[:10]==k[:10] and v.get('category')=='industry' for s,v in book.items())]
+        print('::notice title=Rail outlook::Next KST candidate',next(iter(future),'none'))
     rows=[]
     pick,tribute_pick=learn(token,now.date(),variants,durations,rows)
     # Never pass private analytics to logs, artifacts, the public ledger or the NAS.

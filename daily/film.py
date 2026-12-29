@@ -30,6 +30,10 @@ def camera(original,a,s,p):
     return rgb,xy
 
 def annotate(im,s,p,point,c):
+    if s.get('rail_phase'):
+        from .rail_graphic import draw
+        draw(im,s['rail_phase'],p)
+        return
     if not s.get('callout'):return
     lab=s['callout']
     d=ImageDraw.Draw(im)
@@ -156,6 +160,13 @@ def cut(ep,scenes,assets,variant):
         if ep.get('category'):
             category=ep['category']
             s['label']=ep['labels'].get(i,ep['credit_label'] if i in (1,8,14) or category=='sports' else '')
+            if ep.get('rail'):
+                s['rail_phase']=s['callout']
+                # Keep Korean phrases and their units together on the same line.
+                breaks={0:'두 줄이면',4:'하나',6:'있는',8:'10,',14:'구간은',15:'창밖으로',16:'길이'}
+                if i in breaks:
+                    left,middle,right=s['text'].partition(breaks[i])
+                    if middle and right.strip():s['caption_rows']=[left+middle,right.strip()]
             if category=='tribute':
                 s.update(tribute=True,camera=[.50,.49,1.02,1.112] if i%2 else [.50,.49,1.12,1.02])
                 if i in (4,11,15,19) and not s['callout']:s['panorama']=True
@@ -235,6 +246,8 @@ def make(folder,ep,assets,variant):
     qa=audit(folder,sc,assets)
     print(ep['topic'],round(seconds,2),'s',len(sc),'cuts',len(assets),'images',
           qa['errors'],qa['warnings'],flush=True)
+    if ep.get('rail') and (not qa['passed'] or qa['warnings']):
+        print('::error title=Rail quality::'+str(qa['errors']+qa['warnings'])[:280])
     if not qa['passed'] or qa['warnings']:raise Skip('quality')
     for f in ('voice.wav','mix.wav'):(folder/f).unlink(missing_ok=True)
     write(folder/'delivery.json',dict(topic=ep['topic'],key=ep['id'][4:],variant=variant,angle=ep.get('angle',''),

@@ -85,6 +85,7 @@ def package(folder,ep,scenes,assets,facts,voice):
     title=ep['title']
     meta=dict(channel="한국의 발견",handle="@한국의발견스토리",title=title,tags=tags,upload_enabled=False)
     links=["사실 확인"]+[s["name"]+" "+s["url"] for s in facts]
+    if ep.get('rail_reference'):links.append(ep['rail_reference'])
     if ep['id']=='14_getbol':
         links+=["철새 이동 경로는 개념도입니다. 호주·미국·스페인 등에서 촬영된 생태 자료를 포함합니다.",
                 "지도 원본 Natural Earth · 퍼블릭 도메인 https://www.naturalearthdata.com/about/terms-of-use/"]
