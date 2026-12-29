@@ -203,6 +203,13 @@
    "reservedAt": "2026-12-30T04:12:54.269835+09:00",
    "state": "confirmed",
    "topic": "fc5d0e26e2bd793eb6ffd3e1"
+  },
+  "2027-01-20T12:30:00+09:00": {
+   "angle": "4a28f6e298b0e8760a1c8fba",
+   "category": "industry",
+   "reservedAt": "2026-12-30T05:50:24.096327+09:00",
+   "state": "pending",
+   "topic": "41c466ea0a601ff5d6c486a5"
   }
  },
  "version": 1
