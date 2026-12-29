@@ -189,6 +189,13 @@
    "reservedAt": "2026-12-29T08:25:05.187706+09:00",
    "state": "confirmed",
    "topic": "10a384cb03caa7c4db569674"
+  },
+  "2027-01-19T12:30:00+09:00": {
+   "angle": "3103dc7a8412c8db8e39b48a",
+   "category": "technology",
+   "reservedAt": "2026-12-30T04:12:16.013644+09:00",
+   "state": "pending",
+   "topic": "3103dc7a8412c8db8e39b48a"
   }
  },
  "version": 1
