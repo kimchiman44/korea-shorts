@@ -92,9 +92,10 @@
   "2026-12-29T22:45:49+09:00": {
    "angle": "5f061b43cc9bd4df796e49e4",
    "category": "industry",
+   "publicAt": "2026-12-29T22:46:10+09:00",
    "release": "manual-public",
    "reservedAt": "2026-12-29T22:45:49.031032+09:00",
-   "state": "pending",
+   "state": "confirmed",
    "topic": "5f061b43cc9bd4df796e49e4"
   },
   "2027-01-04T10:00:00+09:00": {
