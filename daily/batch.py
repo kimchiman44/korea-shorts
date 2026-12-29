@@ -173,11 +173,25 @@ def main():
             profile=analysis
         except (ImportError,KeyError,TypeError,ValueError,IndexError,OverflowError,OSError):
             print('Optional editorial analysis unavailable. Keeping original order.',flush=True)
+    from . import rail
+    # Avoid an ordinary source card or its tribute variant using this
+    # subject elsewhere in the batch, including after a rejected render.
+    topics.update(fingerprint(t) for t in (rail.TOPIC,rail.TRIBUTE))
     passed=0
     for i,task in enumerate(plan['tasks']):
         print('Making',task['slot'],flush=True)
         try:
-            produce(i,task,topics,titles,lenses,seen,booked,profile)
+            if task.get('rail'):
+                slot=task['slot']
+                if is_tribute(slot) or fingerprint(rail.TITLE) in titles or any(
+                        d[:10]==slot[:10] and cat=='industry' for d,cat in booked.items()):
+                    raise Skip('Requested slot unavailable')
+                item=rail.delivery(WORK/str(i),plan)
+                booked[slot]='industry'
+                titles.add(fingerprint(rail.TITLE))
+                lenses.add(item['angle'])
+            else:
+                produce(i,task,topics,titles,lenses,seen,booked,profile)
             passed+=1
         except Skip:
             (WORK/f'held-{i}').write_text('held',encoding='utf8')

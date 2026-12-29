@@ -1,13 +1,17 @@
 """Requested Korean railway explainer. Only the existing channel job may publish."""
 import os
+import tempfile
+import zipfile
+from pathlib import Path
+import requests
 
 from . import channel, desk, editorial
 from .heritage import Skip
-from studio.base import validate as validate_script, write
+from studio.base import digest, validate as validate_script, write
 
-TOPIC = '한국 철도 노선 길이'
-TITLE = '철길이 두 줄이면 노선 길이도 두 배일까요?'
-TRIBUTE = '침목 위의 발자국'
+TOPIC = channel.RAIL_TOPIC
+TITLE = channel.RAIL_TITLE
+TRIBUTE = channel.RAIL_ALIAS
 COVER = ['10km일까', '20km일까']
 # Two identical main tracks on one fictional section, no sidings or yards.
 # A track consists of a pair of rails, not one of the rails in that pair.
@@ -76,7 +80,7 @@ def prepare():
                             'https://mods.go.kr/boardDownload.es?bid=12030&list_no=365757&seq=2#page=20')
     try:
         photos = desk.originals(desk.discover(row), TOPIC)
-    except (Skip, ValueError, RuntimeError, desk.requests.RequestException):
+    except (Skip, ValueError, RuntimeError, requests.RequestException):
         # Recheck original hash, attribution, resolution and licence of the
         # railway collection prepared for the channel. Do not reuse any cut.
         collection = next(r for r in desk.read(desk.DATA/'tribute.json') if r['topic']=='KTX 첫차와 철도인')
@@ -109,6 +113,57 @@ def render(folder, plan):
           f"{qa['sources']['used']} photos, {qa['sound']['lufs']} LUFS, "
           f"{qa['sound']['true_peak_dbtp']} dBTP, no errors or warnings. SHA256 {item['sha256']}", flush=True)
     return item
+
+
+ARCHIVE_HASH = '537c86aaa9e3ef9d0abf318acdb69a4129916e76e63d04e2f537a3493893a71e'
+MOVIE_HASH = 'e945c17e71d4a3087e8bad566be0593377c6015dcb4a65abae17fdc3b744b052'
+BUNDLE = channel.WORK/'rail.zip'
+DELIVERY = {'film.mp4','upload.json','delivery.json','sources.json','qa.json','QA.md',
+            'thumbnail.jpg','contact.jpg','storyboard.json','editorial.json','captions.srt',
+            'title.txt','script.txt','description.txt','audio.json'}
+
+
+def unpack(path, folder):
+    # Only the one approved, unexpired upload-artifact archive is accepted.
+    # Never use an archive path or a command embedded in the archive.
+    if path.is_symlink() or path.stat().st_size>245_000_000 or digest(path)!=ARCHIVE_HASH:
+        raise Skip('Rail package changed')
+    folder.mkdir()
+    with zipfile.ZipFile(path) as bundle:
+        if sum(file.file_size for file in bundle.infolist())>250_000_000:
+            raise Skip('Unexpected rail package size')
+        for name in DELIVERY:
+            (folder/name).write_bytes(bundle.read(name))
+    item,meta,path=channel.validate(folder)
+    if (item['topic']!=TOPIC or item['category']!='industry' or item['variant']!='story'
+            or meta['title']!=TITLE or item['sha256']!=MOVIE_HASH
+            or channel.read(folder/'sources.json')['voice']['preset']!='F1'):
+        raise Skip('Wrong approved railway delivery')
+    return item
+
+
+def delivery(folder, plan):
+    if (any(channel.fingerprint(t) in plan['topics'] for t in (TOPIC, TRIBUTE))
+            or channel.fingerprint(TITLE) in plan['titles']):
+        raise Skip('Railway subject is already occupied')
+    # Only fully validated folders are visible to the publisher. If the
+    # one-day artifact expires, repeat full asset verification and QA.
+    try:
+        with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
+            stage=Path(tmp)/'verified'
+            if BUNDLE.is_file():
+                item=unpack(BUNDLE,stage)
+                print('::notice title=Rail delivery::Verified the exact reviewed MP4 and metadata.')
+            else:
+                item=render(stage,plan)
+            if folder.exists():
+                raise Skip('Occupied queue directory')
+            stage.rename(folder)
+            return item
+    except (requests.RequestException,channel.Closed,ValueError,TypeError,KeyError,
+            OSError,RuntimeError,IndexError,zipfile.BadZipFile) as exc:
+        print('::warning::Requested railway Short held for review. No replacement.')
+        raise Skip('Rail review') from exc
 
 
 def preview():

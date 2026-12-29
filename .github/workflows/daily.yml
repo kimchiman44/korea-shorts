@@ -12,6 +12,10 @@ on:
         type: boolean
         required: true
         default: false
+      railway_only:
+        description: '요청한 철도 노선 길이 한 편만 처리 · 기존 예약과 하루 한도 적용'
+        type: boolean
+        default: false
       extra_day:
         description: '수동 실행에 한해 4주 안의 가장 가까운 정규 2편과 오늘·내일 헌정 1편까지 확인'
         type: boolean
@@ -37,8 +41,11 @@ jobs:
     timeout-minutes: 85
     permissions:
       contents: write
+      actions: read
     env:
       CHECK_FEEDBACK: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[check-feedback]') }}
+      RAIL_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.railway_only == true }}
+      VERIFY_RAIL: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-rail]') }}
       RAIL_PREVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[check-rail]') }}
       TRIBUTE_PREVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[check-tribute]') }}
       OPENBLAS_NUM_THREADS: '1'
@@ -73,7 +80,7 @@ jobs:
         if: steps.plan.outputs.count != '0' || github.event_name == 'push'
         run: |
           .venv/bin/python -c "from studio.base import install_fonts; install_fonts()"
-          .venv/bin/python -m unittest studio.tests daily.tests daily.test_insights daily.test_skill_tools daily.test_editorial
+          .venv/bin/python -m unittest studio.tests daily.tests daily.test_insights daily.test_skill_tools daily.test_editorial daily.test_rail
       - name: Check analysis without exposing private metrics or rendering
         if: github.event_name == 'push' && env.CHECK_FEEDBACK == 'true' && env.YT_FEEDBACK != 'off'
         run: .venv/bin/python -B -m daily.preview_feedback --insights queue/plan.json > /dev/null
@@ -89,6 +96,21 @@ jobs:
           retention-days: 1
           compression-level: 1
           if-no-files-found: error
+      - name: Fetch the single reviewed railway delivery
+        if: steps.plan.outputs.rail == 'true' || env.VERIFY_RAIL == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api repos/kimchiman44/korea-shorts/actions/artifacts/18149816534/zip > queue/rail.part 2>/dev/null; then
+            mv queue/rail.part queue/rail.zip
+          else
+            echo '::warning::Railway package unavailable. Recheck sources and render again before delivery.'
+          fi
+      - name: Confirm the exact railway delivery without publishing
+        if: github.event_name == 'push' && env.VERIFY_RAIL == 'true' && env.PUBLISH == 'false'
+        run: |
+          .venv/bin/python -B -c "from daily.rail import unpack, BUNDLE; unpack(BUNDLE, BUNDLE.parent / 'rail-check')"
+          echo '::notice title=Rail check::Archive, MP4, F1, metadata, QA and source credits verified'
       - name: Render on hosted Linux
         if: steps.plan.outputs.count != '0' && (github.event_name != 'push' || env.TRIBUTE_PREVIEW == 'true')
         run: .venv/bin/python -u -m daily.batch

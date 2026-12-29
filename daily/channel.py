@@ -19,6 +19,9 @@ MIN_GAP=2*60*60
 TRIBUTE_START=dt.date(2026,12,26)
 TRIBUTE_TIME='17:30'
 WORK=Path('queue')
+RAIL_TOPIC='한국 철도 노선 길이'
+RAIL_TITLE='철길이 두 줄이면 노선 길이도 두 배일까요?'
+RAIL_ALIAS='침목 위의 발자국'
 
 class Closed(RuntimeError):pass
 
@@ -296,6 +299,23 @@ def read_insights(token,today,variants,durations,sections,rows):
 
     return module.collect(metadata,analytics,token,today,variants,durations,sections,rows=rows)
 
+def railway_task(items,topics,titles,booked):
+    # Only consume an ordinary, already-allocated regular slot. A pending
+    # upload is just as binding as a confirmed one. Never reserve by forecast.
+    only=os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch' and os.getenv('RAIL_ONLY')=='true'
+    hashes={fingerprint(RAIL_TOPIC),fingerprint(RAIL_ALIAS)}
+    if hashes.intersection(topics) or fingerprint(RAIL_TITLE) in titles:
+        topics.update(hashes)
+        return [] if only else items
+    for item in items:
+        slot=item['slot']
+        if is_tribute(slot) or any(day[:10]==slot[:10] and field=='industry' for day,field in booked.items()):
+            continue
+        item.update(rail=True,variant='story')
+        return [item] if only else items
+    return [] if only else items
+
+
 def plan(token,now):
     sha,book=ledger()
     sections={}
@@ -368,12 +388,16 @@ def plan(token,now):
         style=(other if index%3==1 else pick) if pick else ['story','brisk'][(j+(parse(slot).date()-START).days)%2]
         items.append(dict(slot=slot,variant=style))
     booked={k:v.get('category','history') for k,v in book.items() if k[:10] in {s[:10] for s in free}}
+    if os.getenv('GITHUB_EVENT_NAME') in ('workflow_dispatch','schedule'):
+        items=railway_task(items,topics,titles,booked)
     WORK.mkdir(exist_ok=True)
     payload=dict(tasks=items,topics=sorted(topics),titles=sorted(titles),angles=recent,booked=booked)
     if insights is not None:payload['insights']=insights
     (WORK/'plan.json').write_text(json.dumps(payload),encoding='utf8')
     if 'GITHUB_OUTPUT' in os.environ:
-        with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('count='+str(len(items)),file=f)
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+            print('count='+str(len(items)),file=f)
+            print('rail='+str(any(t.get('rail') for t in items)).lower(),file=f)
 
 def read(p):
     return json.loads(p.read_text(encoding='utf-8'))
@@ -421,6 +445,11 @@ def upload(token,slot,folder):
     check(slot in allocation(now,slots,book),'Slot unavailable or too close')
     check(topic not in topics and title not in titles and
           all(v['topic']!=topic for v in book.values()),'Duplicate video')
+    rail_topics={fingerprint(RAIL_TOPIC),fingerprint(RAIL_ALIAS)}
+    if topic in rail_topics:
+        check(not (rail_topics & (topics | {v['topic'] for v in book.values()})), 'Duplicate railway subject')
+        if topic==fingerprint(RAIL_TOPIC):
+            check(meta['title']==RAIL_TITLE and item.get('category')=='industry','Wrong railway delivery')
     category=item.get('category','history')
     today=[v.get('category','history') for k,v in book.items() if k[:10]==slot[:10]]
     check((category=='tribute')==is_tribute(slot),'Incorrect programme for time')
@@ -461,6 +490,8 @@ def main():
         check(os.environ.get('GITHUB_EVENT_NAME') in ('workflow_dispatch','schedule')
               and os.environ.get('PUBLISH')=='true','Publishing disabled')
         tasks=read(WORK/'plan.json')['tasks']
+        if os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch' and os.getenv('RAIL_ONLY')=='true':
+            check(len(tasks)==1 and tasks[0].get('rail') is True,'Expected only the requested railway Short')
         extras=sum(is_tribute(task['slot']) for task in tasks)
         check(extras<=1 and len(tasks)-extras<=len(CLOCKS) and len(tasks)<=MAX_DAILY,'Batch limit')
         count=0
@@ -470,6 +501,9 @@ def main():
                 print('::warning::No film cleared review for',task['slot'])
                 continue
             if not (folder/'delivery.json').is_file():raise Closed('Missing completed video')
+            if task.get('rail'):
+                check(read(folder/'delivery.json')['topic']==RAIL_TOPIC and
+                      read(folder/'upload.json')['title']==RAIL_TITLE,'Unexpected requested film')
             try:upload(auth(),task['slot'],folder)
             except Closed as err:
                 if str(err).endswith(' uploadLimitExceeded'):
