@@ -1,11 +1,7 @@
 name: Railway Short public release
 on:
-  workflow_dispatch:
-    inputs:
-      public_film:
-        description: '검수 완료된 철도 영상의 SHA-256과 일치하는 한 편만 지금 전체 공개'
-        type: string
-        required: true
+  push:
+    tags: ['public-rail-20261229-e945c17e71d4']
 permissions:
   contents: read
 concurrency:
@@ -13,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/heads/main' && !github.event.repository.private && vars.SHORTS_PAUSED != 'true' && github.run_attempt == 1 && inputs.public_film == 'e945c17e71d4a3087e8bad566be0593377c6015dcb4a65abae17fdc3b744b052'
+    if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/tags/public-rail-20261229-e945c17e71d4' && github.event.created && !github.event.deleted && !github.event.repository.private && vars.SHORTS_PAUSED != 'true' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -27,11 +23,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          test "$(gh api repos/kimchiman44/korea-shorts/commits/main --jq .sha)" = "$GITHUB_SHA"
           gh api repos/kimchiman44/korea-shorts/actions/artifacts/18149816534/zip > rail.zip
           python3 -I .github/rail-release/publish.py verify
       - name: Check inventory, publish this single approved Short and confirm public processing
         env:
-          PUBLIC_FILM: ${{ inputs.public_film }}
+          PUBLIC_FILM: 'e945c17e71d4a3087e8bad566be0593377c6015dcb4a65abae17fdc3b744b052'
           YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
           GH_STATE: ${{ github.token }}
         run: python3 -I .github/rail-release/publish.py release

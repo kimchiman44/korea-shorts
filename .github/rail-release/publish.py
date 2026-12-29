@@ -104,8 +104,8 @@ if __name__=='__main__':
             unpack()
         else:
             c.check(sys.argv[1:]==['release'] and os.environ.get('GITHUB_REPOSITORY')==c.REPO and
-                    os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and
-                    os.environ.get('GITHUB_REF')=='refs/heads/main' and
+                    os.environ.get('GITHUB_EVENT_NAME')=='push' and
+                    os.environ.get('GITHUB_REF')=='refs/tags/public-rail-20261229-e945c17e71d4' and
                     os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.environ.get('PUBLIC_FILM')==MOVIE,
                     'Explicit railway release only')
             release()
