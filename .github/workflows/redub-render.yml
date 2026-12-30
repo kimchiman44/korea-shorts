@@ -1,12 +1,12 @@
 name: Verify Typecast re-recordings
 on:
   push:
-    tags: ['redub-review-20261230-a']
+    tags: ['redub-review-20261230-b']
 permissions:
   contents: read
 jobs:
   film:
-    if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/tags/redub-review-20261230-a' && github.event.created && !github.event.deleted && !github.event.repository.private && github.run_attempt == 1
+    if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/tags/redub-review-20261230-b' && github.event.created && !github.event.deleted && !github.event.repository.private && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -42,13 +42,13 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install --quiet --no-cache-dir -r studio/requirements.txt
       - name: Retrieve the sealed batch without exposing any service credentials
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          for n in $(seq 1 50); do
-            if gh api -H 'Accept: application/vnd.github.raw+json' "repos/kimchiman44/korea-shorts/contents/takes.enc?ref=voice-batch-$GITHUB_RUN_ID" > "$RUNNER_TEMP/takes.enc" 2>/dev/null; then break; fi
-            sleep 10
+          for n in $(seq 1 30); do
+            if git fetch --no-tags --depth=1 origin "refs/heads/voice-batch-$GITHUB_RUN_ID"; then break; fi
+            sleep 8
           done
+          git cat-file blob FETCH_HEAD:takes.enc > "$RUNNER_TEMP/takes.enc"
+          test -s "$RUNNER_TEMP/takes.enc"
           /usr/bin/python3 -I .github/redub/transport.py receive "$RUNNER_TEMP/takes.enc" "$RUNNER_TEMP/session" "$EXPECTED"
       - name: Check sources, render, decode and inspect the three replacements
         run: .venv/bin/python -B -u -m daily.redub_render
