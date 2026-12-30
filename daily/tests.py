@@ -17,6 +17,22 @@ class Scheduling(unittest.TestCase):
         self.assertEqual(c.choose(self.now-dt.timedelta(days=1),set()),[])
         self.assertEqual(c.choose(self.now,set(['2026-12-28T10:02:00+09:00'])),first[1:])
 
+    @patch.object(c,'redubbing',lambda:True)
+    def test_redub_blocks_scheduled_and_manual_runs_before_auth(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp, patch.object(c,'WORK',c.Path(tmp)), \
+             patch.object(c,'auth',side_effect=AssertionError), \
+             patch.dict(c.os.environ,dict(GITHUB_REPOSITORY=c.REPO,GITHUB_REF='refs/heads/main',
+                        GITHUB_OUTPUT=str(c.Path(tmp)/'outputs'),PUBLISH='true')):
+            for event in ('schedule','workflow_dispatch'):
+                c.os.environ['GITHUB_EVENT_NAME']=event
+                with patch.object(c.sys,'argv',['channel.py','plan']):
+                    c.main()
+                    self.assertEqual(c.read(c.WORK/'plan.json'),dict(tasks=[]))
+                    self.assertIn('count=0',(c.WORK/'outputs').read_text())
+                with patch.object(c.sys,'argv',['channel.py','publish']),self.assertRaises(c.Closed):
+                    c.main()
+
     def test_minimum_lead_and_daily_cap(self):
         now=c.parse('2027-01-18T07:01:00+09:00')
         self.assertEqual(c.choose(now,set())[0][11:16],'12:30')
@@ -317,6 +333,7 @@ class NewSources(unittest.TestCase):
                     with self.assertRaises(Skip):m.figures(card,2025)
 
     @patch('builtins.print')
+    @patch.object(c,'redubbing',lambda:False)
     def test_quota_stops_remaining_uploads_before_media_put(self,output):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as tmp, patch.object(c,'WORK',c.Path(tmp)), \

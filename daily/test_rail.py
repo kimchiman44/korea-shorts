@@ -80,6 +80,7 @@ class Railway(unittest.TestCase):
 
     @patch.dict(os.environ,dict(GITHUB_REPOSITORY=c.REPO,GITHUB_REF='refs/heads/main',
                                 GITHUB_EVENT_NAME='workflow_dispatch',PUBLISH='true',RAIL_ONLY='true'))
+    @patch.object(c,'redubbing',lambda:False)
     def test_publish_rejects_non_rail_manifest_before_auth(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(c,'WORK',Path(tmp)), \
              patch.object(c.sys,'argv',['channel.py','publish']),patch.object(c,'auth',side_effect=AssertionError):

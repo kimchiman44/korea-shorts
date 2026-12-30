@@ -480,11 +480,14 @@ def upload(token,slot,folder):
     save(sha,book)
     print('::notice title=YouTube KST::CONFIRMED',slot,flush=True)
 
+def redubbing():
+    return Path(__file__).with_name('redub.hold').exists()
+
 def main():
     check(os.environ.get('GITHUB_REPOSITORY')==REPO and os.environ.get('GITHUB_REF')=='refs/heads/main',
           'Authorized repository and branch required')
     command=sys.argv[1]
-    if Path(__file__).with_name('redub.hold').is_file():
+    if redubbing():
         check(command=='plan','Redubbing in progress. Uploads on hold.')
         WORK.mkdir(exist_ok=True)
         (WORK/'plan.json').write_text('{"tasks":[]}\n',encoding='utf-8')

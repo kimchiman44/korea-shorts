@@ -153,6 +153,7 @@ class Decisions(unittest.TestCase):
             with patch('sys.stderr'),self.assertRaises(SystemExit):
                 preview_feedback.main(['--insights',str(path)])
 
+    @patch.object(channel,'redubbing',lambda:False)
     def test_push_cannot_be_used_to_publish(self):
         with patch.dict(os.environ,dict(GITHUB_REPOSITORY=channel.REPO,GITHUB_REF='refs/heads/main',
                         GITHUB_EVENT_NAME='push',PUBLISH='true',CHECK_FEEDBACK='true')), \
