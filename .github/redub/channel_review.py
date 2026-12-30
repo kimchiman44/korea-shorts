@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 
 root = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("channel", root / "daily/channel.py")
@@ -95,11 +96,45 @@ def cancel_one(token, vid, saved):
     status = preserved(before)
     c.check(set(WRITABLE[:4]) <= status.keys(), "Missing status settings")
     headers = {"If-Match": before["etag"]} if before.get("etag") else {}
-    # Full replacement of writable status. Only publishAt is removed.
-    c.request(c.API+"videos?part=status", "PUT", token=token, headers=headers,
-              body={"id":vid, "status":status}, label="Unschedule")
-    after = fetch(token, [vid])[vid]
-    c.check(private(after) and preserved(after)==status, "Private status not confirmed")
+    # Omission clears publishAt, while YouTube preserves an omitted audience
+    # designation and synthetic-media disclosure. Never guess those values.
+    receipt = c.request(c.API+"videos?part=status", "PUT", token=token, headers=headers,
+                        body={"id":vid, "status":status}, label="Unschedule")
+    c.check(receipt.get("id")==vid, "Unschedule receipt ID mismatch")
+    written = receipt.get("status", {})
+    # videos.list does not reliably return containsSyntheticMedia. If it was
+    # visible before the write, require the write response to confirm it.
+    if "containsSyntheticMedia" in status:
+        c.check(written.get("containsSyntheticMedia")==status["containsSyntheticMedia"],
+                "Synthetic-media setting not confirmed by write receipt")
+
+    # API reads can lag behind a successful write. Retry reads only, never PUT.
+    for delay in (0, 1, 2, 4, 8, 12):
+        if delay:
+            time.sleep(delay)
+        after = fetch(token, [vid])[vid]
+        current = after["status"]
+        c.check(current.get("privacyStatus")=="private", "Unexpected privacy after unschedule")
+        if current.get("publishAt"):
+            c.check(c.parse(current["publishAt"])==c.parse(before["status"]["publishAt"]),
+                    "Reservation changed during verification")
+            continue
+        # Compare the settings we could actually read before the update,
+        # not newly materialized optional fields or write-only properties.
+        changed = [name for name in status if name != "containsSyntheticMedia"
+                   and current.get(name) != status[name]]
+        if ("containsSyntheticMedia" in status and "containsSyntheticMedia" in current
+                and current["containsSyntheticMedia"] != status["containsSyntheticMedia"]):
+            changed.append("containsSyntheticMedia")
+        if ("madeForKids" in before["status"] and
+                current.get("madeForKids") != before["status"]["madeForKids"]):
+            changed.append("madeForKids")
+        if private(after) and not changed:
+            return
+        # Field names only: never expose private video identifiers or values.
+        if changed:
+            print("::notice title=Redub::Waiting for status confirmation: "+", ".join(changed), flush=True)
+    raise c.Closed("Private status not confirmed after read-only retries")
 
 
 def roster():

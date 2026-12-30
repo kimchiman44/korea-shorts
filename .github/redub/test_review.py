@@ -18,11 +18,64 @@ class Review(unittest.TestCase):
 
     def test_update_preserves_original(self):
         after=dict(self.video,status=r.preserved(self.video))
-        with patch.object(c,'yt',side_effect=[dict(items=[self.video]),dict(items=[after])]),patch.object(c,'request') as req:
+        with patch.object(c,'yt',side_effect=[dict(items=[self.video]),dict(items=[after])]), \
+             patch.object(c,'request',return_value=dict(id='original',status=after['status'])) as req:
             r.cancel_one('mock','original',self.record)
             req.assert_called_once()
             self.assertEqual(req.call_args.kwargs['body'],dict(id='original',status=after['status']))
             self.assertEqual(req.call_args.args[1],'PUT')
+
+    def test_eventual_read_and_write_only_disclosure(self):
+        status=r.preserved(self.video)
+        after=dict(self.video,status={k:v for k,v in status.items() if k!='containsSyntheticMedia'})
+        responses=[dict(items=[v]) for v in (self.video,self.video,after)]
+        with patch.object(c,'yt',side_effect=responses), \
+             patch.object(c,'request',return_value=dict(id='original',status=status)) as req, \
+             patch.object(r.time,'sleep') as sleep:
+            r.cancel_one('mock','original',self.record)
+            req.assert_called_once()
+            sleep.assert_called_once_with(1)
+
+    def test_omitted_optional_fields_are_preserved_by_api(self):
+        self.video['status'].pop('selfDeclaredMadeForKids')
+        self.video['status'].pop('containsSyntheticMedia')
+        status=r.preserved(self.video)
+        after=dict(self.video,status={**status,'selfDeclaredMadeForKids':False})
+        with patch.object(c,'yt',side_effect=[dict(items=[self.video]),dict(items=[after])]), \
+             patch.object(c,'request',return_value=dict(id='original',status=status)) as req:
+            r.cancel_one('mock','original',self.record)
+            self.assertNotIn('containsSyntheticMedia',req.call_args.kwargs['body']['status'])
+            self.assertNotIn('selfDeclaredMadeForKids',req.call_args.kwargs['body']['status'])
+
+    def test_changed_setting_or_unremoved_schedule_is_not_accepted(self):
+        status=r.preserved(self.video)
+        for current in ({**status,'embeddable':False}, self.video['status']):
+            after=dict(self.video,status=current)
+            with patch.object(c,'yt',side_effect=[dict(items=[self.video])]+[dict(items=[after])]*6), \
+                 patch.object(c,'request',return_value=dict(id='original',status=status)) as req, \
+                 patch.object(r.time,'sleep'),patch('builtins.print'):
+                with self.assertRaisesRegex(c.Closed,'Private status not confirmed'):
+                    r.cancel_one('mock','original',self.record)
+                req.assert_called_once()
+
+    def test_rescheduled_or_public_after_write_is_not_accepted(self):
+        status=r.preserved(self.video)
+        for fields in (dict(publishAt='2099-02-01T10:00:00Z'),dict(privacyStatus='public')):
+            after=dict(self.video,status={**status,**fields})
+            with patch.object(c,'yt',side_effect=[dict(items=[self.video]),dict(items=[after])]), \
+                 patch.object(c,'request',return_value=dict(id='original',status=status)) as req:
+                with self.assertRaises(c.Closed):
+                    r.cancel_one('mock','original',self.record)
+                req.assert_called_once()
+
+    def test_receipt_mismatch_is_not_accepted(self):
+        status=r.preserved(self.video)
+        for receipt in (dict(id='other',status=status),dict(id='original',status={**status,'containsSyntheticMedia':False})):
+            with patch.object(c,'yt',return_value=dict(items=[self.video])), \
+                 patch.object(c,'request',return_value=receipt) as req:
+                with self.assertRaises(c.Closed):
+                    r.cancel_one('mock','original',self.record)
+                req.assert_called_once()
 
     def test_public_rescheduled_live_and_wrong_id_are_protected(self):
         cases=[dict(self.video,status={**self.video['status'],**fields}) for fields in
