@@ -1,4 +1,4 @@
-"""Review future private uploads without revealing their titles or identifiers."""
+"""Cancel the reviewed private schedules only. Never publish or remove videos."""
 import datetime as dt
 import hashlib
 import importlib.util
@@ -102,22 +102,34 @@ def cancel_one(token, vid, saved):
     c.check(private(after) and preserved(after)==status, "Private status not confirmed")
 
 
-def cancel(token):
+def roster():
     data = (root/FILE).read_bytes()
     c.check(hashlib.sha256(data).hexdigest()==SNAPSHOT, "Unreviewed reservations")
     expected = {r["key"]:r for r in json.loads(data)["reservations"]}
     c.check(len(expected)==62, "Unexpected count")
+    return expected
+
+
+def cancel(token, *, can_edit):
+    expected = roster()
     videos = inventory(token)
     lookup = {digest(k):k for k in videos}
     c.check(expected.keys()<=lookup.keys(), "Missing original videos")
     targets = []
+    already_public = set()
     for key,row in expected.items():
         vid = lookup[key]
+        if videos[vid]["status"]["privacyStatus"] == "public":
+            already_public.add(vid)
+            continue
         if private(videos[vid]):
             continue
         c.check(matches(videos[vid],row), "Reviewed video changed, stop")
         targets.append((vid,row))
     print(f"::notice title=Redub::Matched {len(expected)}, scheduled {len(targets)}",flush=True)
+    if targets and not can_edit:
+        print("::warning title=Redub::YouTube edit scope required. Existing schedules are still active.")
+        return False
     done = 0
     try:
         for vid,row in targets:
@@ -132,13 +144,31 @@ def cancel(token):
     confirmed = sum(private(v) for v in originals.values())
     left = sum(scheduled(v,dt.datetime.now(c.KST)) for v in actual.values())
     print(f"::notice title=Redub::Originals private without schedule {confirmed}, remaining channel reservations {left}")
-    c.check(confirmed==len(expected) and not left, "Final comparison incomplete")
+    c.check(confirmed+len(already_public)==len(expected) and not left, "Final comparison incomplete")
+    return True
+
+
+def session():
+    grant=c.grant()
+    scopes=set(grant.get('scope','').split())
+    can_edit=any('https://www.googleapis.com/auth/'+name in scopes
+                 for name in ('youtube','youtube.force-ssl','youtubepartner'))
+    print('::notice title=YouTube access::Edit scope confirmed '+str(can_edit).lower())
+    return grant['access_token'], can_edit
 
 
 def main():
     c.check(os.environ.get("GITHUB_REPOSITORY")==c.REPO and c.redubbing(), "Wrong repository or queue active")
-    c.check(os.environ.get("GITHUB_REF")=="refs/tags/unschedule-redub-20261230-01","Unexpected ref")
-    cancel(c.auth())
+    c.check(os.environ.get('GITHUB_REF')=='refs/heads/main', 'Main only')
+    token,edit=session()
+    if sys.argv[1:] == ['check']:
+        c.channel(token)
+        return
+    c.check(sys.argv[1:]==['cancel'] and os.environ.get('GITHUB_EVENT_NAME') in ('schedule','workflow_dispatch')
+            and os.environ.get('GITHUB_RUN_ATTEMPT')=='1','Unexpected operation')
+    if cancel(token,can_edit=edit):
+        with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+            print('cleared=true',file=output)
 
 
 if __name__=="__main__":

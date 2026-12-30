@@ -5,6 +5,7 @@ on:
     - cron: '47 3 * * *'
     - cron: '40 11 * * *'
     - cron: '17 13 * * *'
+    - cron: '17 15 * * *'  # 00:17 KST, next recording budget
   workflow_dispatch:
     inputs:
       publish:
@@ -67,6 +68,20 @@ jobs:
           YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
           GH_STATE: ${{ github.token }}
         run: python -I daily/channel.py plan
+      - name: Check re-recording access without changes
+        if: github.event_name == 'push' && hashFiles('daily/redub.hold') != ''
+        env:
+          YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
+          TTS_READY: ${{ secrets.TYPECAST_API_KEY != '' }}
+        run: |
+          echo "::notice title=Typecast::Hosted binding present $TTS_READY"
+          python -I .github/redub/channel_review.py check
+      - name: Clear only matching original schedules once edit permission is available
+        id: review
+        if: github.event_name != 'push' && env.PUBLISH == 'true' && github.run_attempt == 1 && hashFiles('daily/redub.hold') != '' && hashFiles('daily/redub-cleared.json') == ''
+        env:
+          YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
+        run: python -I .github/redub/channel_review.py cancel
       - name: Compile the daily engine
         run: python -m compileall -q daily
       - name: Install tools

@@ -62,14 +62,17 @@ def request(url,method='GET',token='',body=None,headers=None,label='API',session
             if attempt+1>=attempts:raise Closed(label+' response unconfirmed') from None
             time.sleep(3)
 
-def auth():
+def grant():
     raw=os.environ.get('YOUTUBE_OAUTH','')
     check(raw,'YOUTUBE_OAUTH missing')
     cfg=json.loads(raw)
     check(set(cfg)=={'client_id','client_secret','refresh_token'} and all(cfg.values()),'OAuth format')
     grant=request('https://oauth2.googleapis.com/token','POST',
              body=urlencode(dict(cfg,grant_type='refresh_token')).encode(),label='OAuth')
-    return grant['access_token']
+    return grant
+
+def auth():
+    return grant()['access_token']
 
 def yt(token,endpoint,**params):
     return request(API+endpoint+'?'+urlencode(params),token=token,label=endpoint)
