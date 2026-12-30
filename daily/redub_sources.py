@@ -146,3 +146,29 @@ def prepare(source):
     except (requests.RequestException, RuntimeError, KeyError, ValueError, TypeError,
             OSError, IndexError, AttributeError, ArithmeticError):
         raise Skip('Source or media could not be reverified') from None
+
+
+def original_text(source):
+    """Return only a complete static script after comparison to the review digest.
+
+    This offline path cannot authorize distribution. prepare() must independently
+    re-fetch sources and media in the rendering job.
+    """
+    kind, row = _resolve(source)
+    if kind == 'heritage':
+        key = row['ccbaCpno']
+        title, cover, terms, claim, _, script, graphics = scripts.FEATURES[key]
+        info = dict(key=key, ccbaMnm1=row['ccbaMnm1'],
+                    ccmaName={'13':'사적','12':'보물','15':'명승'}[row['ccbaKdcd']])
+        evidence = dict(name='국가유산청 · '+row['ccbaMnm1'], terms=terms.split('|'),
+                        claim=claim, url='https://www.heritage.go.kr/', status='pending')
+        ep=scripts.episode(info,title,cover,script,evidence,graphics,
+                           'nature' if row['ccbaKdcd']=='15' else 'history')
+        category=ep['style']
+    elif kind == 'story':
+        ep=desk.build_story(row,[dict(f,status='pending') for f in row['sources']])
+        category=row['category']
+    else:
+        raise Skip('Live reference script required')
+    ep=_copy(source,ep,kind)
+    return category,[b[1] for b in ep['beats']]

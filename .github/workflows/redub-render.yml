@@ -1,18 +1,18 @@
 name: Verify Typecast re-recordings
 on:
   push:
-    tags: ['redub-review-20261230-c']
+    tags: ['redub-review-v1-*']
 permissions:
   contents: read
 jobs:
   film:
-    if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/tags/redub-review-20261230-c' && github.event.created && !github.event.deleted && !github.event.repository.private && github.run_attempt == 1
+    if: github.repository == 'kimchiman44/korea-shorts' && startsWith(github.ref, 'refs/tags/redub-review-v1-') && github.event.created && !github.event.deleted && !github.event.repository.private && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '2'
-      EXPECTED: 037e7bfe7718a6e22911c4d74637b7e8e9060e75ae2463cd08410987e4a0df1d
+
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -24,6 +24,8 @@ jobs:
         run: |
           test "$(gh api repos/kimchiman44/korea-shorts/commits/main --jq .sha)" = "$GITHUB_SHA"
           test -f daily/redub.hold
+          [[ "$GITHUB_REF_NAME" =~ ^redub-review-v1-[0-9]+-([0-9a-f]{64})$ ]]
+          echo "EXPECTED=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
           mkdir -p queue
           /usr/bin/python3 -I .github/redub/transport.py key "$RUNNER_TEMP/session" >> "$GITHUB_OUTPUT"
           echo "$GITHUB_SHA" > queue/revision

@@ -33,8 +33,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: korea-discovery-production
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'push' && 'korea-discovery-checks' || 'korea-discovery-production' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   daily:
     if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/heads/main' && !github.event.repository.private && vars.SHORTS_PAUSED != 'true'
@@ -105,6 +105,7 @@ jobs:
       - name: Compile the daily engine
         run: python -m compileall -q daily
       - name: Install tools
+        timeout-minutes: 12
         if: steps.plan.outputs.count != '0' || github.event_name == 'push'
         run: |
           sudo apt-get update -qq
@@ -115,7 +116,7 @@ jobs:
         if: steps.plan.outputs.count != '0' || github.event_name == 'push'
         run: |
           .venv/bin/python -c "from studio.base import install_fonts; install_fonts()"
-          .venv/bin/python -m unittest studio.tests daily.tests daily.test_insights daily.test_skill_tools daily.test_editorial daily.test_rail daily.test_redub_sources studio.test_typecast_api studio.test_redub_audio
+          .venv/bin/python -m unittest studio.tests daily.tests daily.test_insights daily.test_skill_tools daily.test_editorial daily.test_rail daily.test_redub_sources studio.test_typecast_api studio.test_redub_audio ops.test_record_day
       - name: Check analysis without exposing private metrics or rendering
         if: github.event_name == 'push' && env.CHECK_FEEDBACK == 'true' && env.YT_FEEDBACK != 'off'
         run: .venv/bin/python -B -m daily.preview_feedback --insights queue/plan.json > /dev/null
