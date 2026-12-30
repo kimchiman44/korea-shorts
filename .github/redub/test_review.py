@@ -36,7 +36,8 @@ class Review(unittest.TestCase):
                     r.cancel_one('mock','original',self.record)
                 req.assert_not_called()
 
-    def test_no_permission_no_update(self):
+    @patch('builtins.print')
+    def test_no_permission_no_update(self, _print):
         with patch.object(r,'roster',return_value={self.record['key']:self.record}), \
              patch.object(r,'inventory',return_value={'original':self.video}),patch.object(c,'request') as req:
             self.assertFalse(r.cancel('mock',can_edit=False))
@@ -44,6 +45,61 @@ class Review(unittest.TestCase):
 
     def test_snapshot(self):
         self.assertEqual(len(r.roster()),62)
+
+
+pubspec=importlib.util.spec_from_file_location('publish',Path(__file__).with_name('publish.py'))
+pub=importlib.util.module_from_spec(pubspec)
+pubspec.loader.exec_module(pub)
+
+
+class Reissue(unittest.TestCase):
+    def setUp(self):
+        self.now=pub.c.parse('2026-12-30T21:00:00+09:00')
+        self.state=dict(jobs={},clearedAt=None)
+        self.original=dict(id='before',snippet=dict(title='subject',tags=['kd-'+'a'*24],channelId=c.CHANNEL),
+                           status=dict(privacyStatus='private',uploadStatus='processed'))
+        self.source=dict(key=r.digest('before'),title=c.fingerprint('subject'),topic='a'*24)
+
+    def test_budget_counts_both_ledgers_and_pending(self):
+        legacy=pub.c.Reservations(pub.c.read(r.root/'daily/ledger.json')['slots'])
+        self.assertEqual(pub.quota(self.state,legacy,self.now),0)
+        tomorrow=self.now+pub.dt.timedelta(days=1)
+        self.assertEqual(pub.quota(self.state,legacy,tomorrow),3)
+        self.state['jobs']['a']=dict(reservedAt=tomorrow.isoformat(),state='pending')
+        self.assertEqual(pub.quota(self.state,legacy,tomorrow),2)
+        self.state['retryAfter']=(tomorrow+pub.dt.timedelta(hours=1)).isoformat()
+        self.assertEqual(pub.quota(self.state,legacy,tomorrow),0)
+
+    def test_slot_spacing_and_capacity(self):
+        t=self.now.replace(hour=1)
+        slots=[]
+        for index in range(3):
+            reserved=pub.slot({},self.state,t)
+            slots.append(reserved[11:16])
+            self.state['jobs'][index]={'slot':reserved}
+        self.assertEqual(slots,['10:00','12:30','20:00'])
+        self.assertEqual(pub.slot({},self.state,t)[:10],'2026-12-31')
+        current={'video':dict(status=dict(privacyStatus='private',publishAt='2026-12-30T09:00:00+09:00'))}
+        self.assertEqual(pub.slot(current,{'jobs':{}},t)[11:16],'12:30')
+
+    def test_only_one_retained_original_may_match(self):
+        roster={self.source['key']:self.source}
+        videos={'before':self.original}
+        pub.original_only(videos,self.source,roster)
+        with self.assertRaises(pub.c.Closed):
+            pub.original_only({**videos,'duplicate':dict(self.original,id='duplicate')},self.source,roster)
+        for change in (dict(publishAt='2099-12-31T08:00:00Z'),dict(privacyStatus='public'),dict(uploadStatus='rejected')):
+            with self.assertRaises(pub.c.Closed):
+                pub.original_only({'before':dict(self.original,status={**self.original['status'],**change})},
+                                  self.source,roster)
+
+    def test_gate_blocks_before_edit_and_unconfirmed_delivery(self):
+        with patch.object(pub.r,'session',return_value=('mock',False)),patch.object(pub,'current',return_value=('s',self.state)), \
+             patch.object(pub.r,'cancel',return_value=False),patch.object(pub,'store') as store, \
+             patch.object(pub.c,'ledger') as legacy:
+            pub.gate()
+            store.assert_not_called()
+            legacy.assert_not_called()
 
 
 if __name__=='__main__':

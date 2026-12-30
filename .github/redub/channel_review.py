@@ -160,15 +160,9 @@ def session():
 def main():
     c.check(os.environ.get("GITHUB_REPOSITORY")==c.REPO and c.redubbing(), "Wrong repository or queue active")
     c.check(os.environ.get('GITHUB_REF')=='refs/heads/main', 'Main only')
-    token,edit=session()
-    if sys.argv[1:] == ['check']:
-        c.channel(token)
-        return
-    c.check(sys.argv[1:]==['cancel'] and os.environ.get('GITHUB_EVENT_NAME') in ('schedule','workflow_dispatch')
-            and os.environ.get('GITHUB_RUN_ATTEMPT')=='1','Unexpected operation')
-    if cancel(token,can_edit=edit):
-        with open(os.environ['GITHUB_OUTPUT'],'a') as output:
-            print('cleared=true',file=output)
+    c.check(sys.argv[1:]==['check'], 'Read-only permission check expected')
+    token,_=session()
+    c.channel(token)
 
 
 if __name__=="__main__":

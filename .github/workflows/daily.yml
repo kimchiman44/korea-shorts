@@ -76,12 +76,32 @@ jobs:
         run: |
           echo "::notice title=Typecast::Hosted binding present $TTS_READY"
           python -I .github/redub/channel_review.py check
-      - name: Clear only matching original schedules once edit permission is available
+      - name: Test cancellation safeguards and daily reissue limits
+        if: github.event_name == 'push'
+        run: python -I .github/redub/test_review.py
+      - name: Check originals and allocate from today's remaining budget
         id: review
-        if: github.event_name != 'push' && env.PUBLISH == 'true' && github.run_attempt == 1 && hashFiles('daily/redub.hold') != '' && hashFiles('daily/redub-cleared.json') == ''
+        if: github.event_name != 'push' && env.PUBLISH == 'true' && github.run_attempt == 1 && hashFiles('daily/redub.hold') != ''
         env:
           YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
-        run: python -I .github/redub/channel_review.py cancel
+          GH_STATE: ${{ github.token }}
+        run: python -I .github/redub/publish.py gate
+      - name: Fetch only the pinned re-recordings
+        if: steps.review.outputs.artifact || (github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-redub]'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          artifact=$(python -I -c "import json;print(int(json.load(open('daily/redub-ready.json'))['artifact']))")
+          gh api "repos/kimchiman44/korea-shorts/actions/artifacts/$artifact/zip" > queue/review.zip
+      - name: Verify the replacement archive without publishing
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-redub]')
+        run: python -I .github/redub/publish.py validate
+      - name: Recheck ownership and confirm each approved reissue
+        if: steps.review.outputs.artifact && github.event_name != 'push' && env.PUBLISH == 'true'
+        env:
+          YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
+          GH_STATE: ${{ github.token }}
+        run: python -I .github/redub/publish.py send
       - name: Compile the daily engine
         run: python -m compileall -q daily
       - name: Install tools
