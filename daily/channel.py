@@ -484,6 +484,15 @@ def main():
     check(os.environ.get('GITHUB_REPOSITORY')==REPO and os.environ.get('GITHUB_REF')=='refs/heads/main',
           'Authorized repository and branch required')
     command=sys.argv[1]
+    if Path(__file__).with_name('redub.hold').is_file():
+        check(command=='plan','Redubbing in progress. Uploads on hold.')
+        WORK.mkdir(exist_ok=True)
+        (WORK/'plan.json').write_text('{"tasks":[]}\n',encoding='utf-8')
+        with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+            print('count=0',file=out)
+            print('rail=false',file=out)
+        print('::notice title=Redub::New reservations on hold while replacing the narration')
+        return
     if command=='plan':
         plan(auth(),dt.datetime.now(KST))
     elif command=='publish':
