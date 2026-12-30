@@ -80,7 +80,18 @@ def storyboard(ep,scenes,media):
             s['drift']*=.72
         if slug=='12' and '1973' in s['text']:s.update(display='1973–1978년')
 
+TYPECAST_MISO = 'tc_677f2ac4934cbfb52bee8a9c'
+TYPECAST_LICENSE = 'https://typecast.ai/kr/pricing/api/'
+
+
 def package(folder,ep,scenes,assets,facts,voice):
+    if voice == TYPECAST_MISO:
+        narrator=dict(provider="Typecast",preset="미소",voice_id=voice,synthetic=True,
+                      license=TYPECAST_LICENSE)
+    else:
+        require(voice in ('F1','F2'), "Unrecognized narrator")
+        narrator=dict(provider="Supertonic 3",preset=voice,synthetic=True,
+                      license=MODEL+"/blob/"+REV+"/LICENSE")
     tags=' '.join('#'+a.replace(' ','') for a in ['한국의발견',*ep['tags'],'Shorts'])
     title=ep['title']
     meta=dict(channel="한국의 발견",handle="@한국의발견스토리",title=title,tags=tags,upload_enabled=False)
@@ -95,12 +106,12 @@ def package(folder,ep,scenes,assets,facts,voice):
     sound=" / ".join(t["credit"] for t in tracks) or "내레이션 전용"
     desc="\n".join([title,"",*links,"","사진과 영상 · 세로 재구성, 확대, 색 보정, 발췌 및 자막 합성. 영상 원음 제외.",
         *credits,*[f'{k} {v}' for k,v in licences.items()],"",
-        f"AI로 합성한 한국어 내레이션 · Supertonic 3 {voice} | {sound}",tags])
+        f"AI로 합성한 한국어 내레이션 · {narrator['provider']} {narrator['preset']} | {sound}",tags])
     require(len(desc.encode('utf8'))<=5000 and '<' not in desc and '>' not in desc,"Description exceeds YouTube limits")
     write(folder/"description.txt",desc);write(folder/"title.txt",title)
     write(folder/"upload.json",dict(**meta,description=desc))
     write(folder/"sources.json",dict(episode=ep['id'],facts=facts,media=assets,
-          voice=dict(provider="Supertonic 3",preset=voice,synthetic=True,license=MODEL+"/blob/"+REV+"/LICENSE"),
+          voice=narrator,
           fonts="Pretendard 1.3.9 · SIL OFL 1.1 https://github.com/orioncactus/pretendard",
           map=LAND if 'map' in [s['media'] for s in scenes] else None,
           soundtrack=sound,additional_audio=tracks))

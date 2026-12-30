@@ -80,7 +80,7 @@ jobs:
         if: steps.plan.outputs.count != '0' || github.event_name == 'push'
         run: |
           .venv/bin/python -c "from studio.base import install_fonts; install_fonts()"
-          .venv/bin/python -m unittest studio.tests daily.tests daily.test_insights daily.test_skill_tools daily.test_editorial daily.test_rail
+          .venv/bin/python -m unittest studio.tests daily.tests daily.test_insights daily.test_skill_tools daily.test_editorial daily.test_rail daily.test_redub_sources studio.test_typecast_api studio.test_redub_audio
       - name: Check analysis without exposing private metrics or rendering
         if: github.event_name == 'push' && env.CHECK_FEEDBACK == 'true' && env.YT_FEEDBACK != 'off'
         run: .venv/bin/python -B -m daily.preview_feedback --insights queue/plan.json > /dev/null

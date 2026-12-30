@@ -1,11 +1,11 @@
 from pathlib import Path
-import math, re, shutil
+import hashlib, json, math, re, shutil
 import numpy as np
 import cv2
 from PIL import ImageDraw
 from studio import edit
-from studio.base import write, read, digest, require
-from studio.produce import package, storyboard, mix, audit
+from studio.base import write, read, digest, require, install_fonts
+from studio.produce import package, storyboard, mix, audit, TYPECAST_MISO, TYPECAST_LICENSE
 from studio.graphics import txt, fit, ease
 from studio.voice import narrate
 from . import editorial
@@ -209,8 +209,7 @@ def review_speech(ep,scenes):
                           floorSeconds=floor,flags=[{k:cut[k] for k in ('kind','start','end')}
                                                     for cut in result['cuts']])
 
-def make(folder,ep,assets,variant):
-    folder.mkdir(parents=True,exist_ok=True)
+def _narrate_f1(folder,ep,variant):
     speed=1.025 if variant=='story' else 1.08
     if ep.get('category')=='tribute':speed=.965 if variant=='story' else 1.01
     for _ in range(3):
@@ -230,6 +229,33 @@ def make(folder,ep,assets,variant):
         if max(25,n*1.5)<=seconds<=min(60,n*3):break
         speed=max(.9,min(1.24,speed*(1.10 if seconds>min(60,n*3) else .92)))
     else:raise Skip('duration')
+    return sc
+
+
+def _redub(folder,ep,take):
+    from studio.redub_audio import sync
+    require(isinstance(take,dict) and take.get('voice_id')==TYPECAST_MISO,
+            'Expected the approved Typecast voice')
+    speech=json.dumps([b[1] for b in ep['beats']],ensure_ascii=False).encode()
+    require(hashlib.sha256(speech).hexdigest()==take.get('speechHash'),
+            'Narration script changed')
+    require(isinstance(take.get('wav'),(str,Path)) and 'timings' in take,
+            'Incomplete Typecast take')
+    wav=Path(take['wav'])
+    require(wav.is_file() and not wav.is_symlink() and wav.resolve().parent!=folder.resolve()
+            and 0<wav.stat().st_size<=24*1024*1024
+            and digest(wav)==take.get('sha256'), 'Narration recording changed')
+    require(not any((folder/name).exists() for name in ('film.mp4','delivery.json','qa.json')),
+            'Expected fresh redub staging folder')
+    sc=sync(ep,folder,wav,take['timings'])
+    install_fonts()
+    return sc
+
+
+def make(folder,ep,assets,variant,*,take=None):
+    folder.mkdir(parents=True,exist_ok=True)
+    sc=_narrate_f1(folder,ep,variant) if take is None else _redub(folder,ep,take)
+    seconds=sc[-1]['end']
     cut(ep,sc,assets,variant)
     editorial.apply_cuts(sc,ep.get('trial'))
     review_speech(ep,sc)
@@ -242,13 +268,20 @@ def make(folder,ep,assets,variant):
     except edit.InvalidCover as exc:
         raise Skip('quality') from exc
     finally:edit.camera,edit.annotate=original,old
-    package(folder,ep,sc,assets,ep['sources'],'F1')
+    package(folder,ep,sc,assets,ep['sources'],'F1' if take is None else TYPECAST_MISO)
+    if take is not None:
+        voice=read(folder/'sources.json')['voice']
+        require(voice['provider']=='Typecast' and voice['preset']=='미소' and
+                voice['voice_id']==TYPECAST_MISO and voice['synthetic'] is True and
+                voice['license']==TYPECAST_LICENSE and
+                'AI로 합성한 한국어 내레이션 · Typecast 미소' in read(folder/'upload.json')['description'],
+                'Typecast disclosure mismatch')
     qa=audit(folder,sc,assets)
     print(ep['topic'],round(seconds,2),'s',len(sc),'cuts',len(assets),'images',
           qa['errors'],qa['warnings'],flush=True)
     if ep.get('rail') and (not qa['passed'] or qa['warnings']):
         print('::error title=Rail quality::'+str(qa['errors']+qa['warnings'])[:280])
-    if not qa['passed'] or qa['warnings']:raise Skip('quality')
+    if qa['passed'] is not True or qa['errors'] or qa['warnings']:raise Skip('quality')
     for f in ('voice.wav','mix.wav'):(folder/f).unlink(missing_ok=True)
     write(folder/'delivery.json',dict(topic=ep['topic'],key=ep['id'][4:],variant=variant,angle=ep.get('angle',''),
           category=ep.get('section',ep.get('category',ep['style'])),
