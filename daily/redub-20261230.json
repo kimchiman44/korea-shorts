@@ -1,0 +1,440 @@
+{
+ "reservations": [
+  {
+   "captions": false,
+   "key": "2bb26499e5a1d344f00e3c026a2167cbc279bfae77f768d734c7ab21fc5f025c",
+   "slot": "2026-12-31T08:00:00+09:00",
+   "title": "714ced930dda457d4d664d28",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "1e4c7ac0290c535acde0349849423f0b0f66d44ef01cf31a303cadbc95b4948d",
+   "slot": "2026-12-31T12:30:00+09:00",
+   "title": "cb9e9e19810f2b7e9607d39f",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "d559a26e39bf36b3269b0ddd3d229d8e5536ac1c527579a2e249ee5884ceee86",
+   "slot": "2026-12-31T20:00:00+09:00",
+   "title": "6cb2fc6ab00c05f4dbcbc2b3",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "aabbb9b61f8d4c3b70b4a5f2179860e276e13c73e393b51907834d00001c7c89",
+   "slot": "2027-01-01T08:00:00+09:00",
+   "title": "8bcc53a656443b1baa946b7a",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "bd689dd11546ba903dd90218c3911dca56dc6b93caf210cf61933f3c5dab863d",
+   "slot": "2027-01-01T12:30:00+09:00",
+   "title": "9268432f14e5be221e3163f1",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "aff911e509df603be0538c2189f1ba320303c371a3e3995b94c94ce47f32827e",
+   "slot": "2027-01-01T20:00:00+09:00",
+   "title": "fab92cc0c54b24ddf6bdc0e3",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "0f8d147159ec9da7172096db9969c73eaffd5404365e624ba5da048b2ed66fe4",
+   "slot": "2027-01-02T08:00:00+09:00",
+   "title": "8fcd6955fb0cc4724eeafd32",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "000949807b9d3e6f512c69cf46ff7564e81e62e94874f31d55035cdf0b85abe6",
+   "slot": "2027-01-02T12:30:00+09:00",
+   "title": "2b62180216c1f84a0083717a",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "fab5c2f2972a0a37a0f2131f0c2c1c365548d4b852b3f7b7cc8d65984568d82b",
+   "slot": "2027-01-02T20:00:00+09:00",
+   "title": "822ce4cef086863a46270661",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "3fdc5fd0e1d0b35ab6ef6dbd7603406b12f0eca16ff56ce55cdbbbaa69fb0da3",
+   "slot": "2027-01-03T08:00:00+09:00",
+   "title": "691019328e5b181d67f38d25",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "7d85a7122b2f3a192af525aa3861870ede893c2ff16f5f55d3f429947ede15ba",
+   "slot": "2027-01-03T12:30:00+09:00",
+   "title": "993c48a778be68d5ef9ade57",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "1cc698428930e12ba669d6c58186ce4d70ee0033553896c12fa3a98d51e9dc67",
+   "slot": "2027-01-03T20:00:00+09:00",
+   "title": "b1ed03de45281245eacd0223",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "babd65b1945475fd56c4ae105d33bdd22c5defabc048b4ea6241d6afbd4d06c7",
+   "slot": "2027-01-04T08:00:00+09:00",
+   "title": "ef61cf6afe18daf22d89f6a1",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "b1ccdc5e2f98826b1a012f7a9bdda310eeffed98ac6cd25bc9984eb9b69181d7",
+   "slot": "2027-01-04T10:00:00+09:00",
+   "title": "a8dc6fd746c2cf9e5dee237e",
+   "topic": "7c45521fd16109afe76bcfc1"
+  },
+  {
+   "captions": false,
+   "key": "02ff1b786b1e3ef0a422ef69588e5558df6964c7cef76d4c3407fe017874db3c",
+   "slot": "2027-01-04T12:30:00+09:00",
+   "title": "ff6dc91a6d84bd8031748af3",
+   "topic": "e4fbaf6f7cd39379fc1e1560"
+  },
+  {
+   "captions": false,
+   "key": "4028f8e3977131b052bbc5d85dabfd2d28a42499464cb4a635d69412789819a9",
+   "slot": "2027-01-04T12:30:00+09:00",
+   "title": "5af249c4427bb1c22d4e8652",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "ccb4af6f39a6c517fa6715b4a9604f5005f8b5f59ce6c498314305bad88fb2f0",
+   "slot": "2027-01-04T20:00:00+09:00",
+   "title": "0f5ab6755339f6b321af70ca",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "e7250cf34fbd51eb852e23e640a7b19bd1b4890f146a88f19802ea3299f7fc79",
+   "slot": "2027-01-05T08:00:00+09:00",
+   "title": "462d0a5530e97e3f3bbc7ac9",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "aac35f30f3c6a85111b707d31fd7943d153857010d9d9b3e7e8ffb260fd4a9ff",
+   "slot": "2027-01-05T12:30:00+09:00",
+   "title": "bd2011ae8eb564baa35d7983",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "975dcf740f01d16ca7455cb03bf196e616b510bc45840dffe19861f5a0131329",
+   "slot": "2027-01-05T20:00:00+09:00",
+   "title": "70954f34c34b788509e4da3d",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "a5bd820d26283d3780ba352987a9ce0675428317dd7cbce45810e45c238037e4",
+   "slot": "2027-01-06T08:00:00+09:00",
+   "title": "fb7c1ff01829718846a8739b",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "3b7798e2a1e658389d5fc4722398fe09795a674539976bdffe577d4ded60041f",
+   "slot": "2027-01-06T12:30:00+09:00",
+   "title": "4e18cdb3cf49726d982b2dd8",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "4150763ee37ed40e691f6298b8abb5b9dd4cd77265ed8f4d893329bb7bc09d48",
+   "slot": "2027-01-06T20:00:00+09:00",
+   "title": "17efe1d10fff6e9ebcf86c64",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "953fd3d9159ce3fc80c23b68f99bd54edd5972358d1b31539988405552bdd61a",
+   "slot": "2027-01-07T08:00:00+09:00",
+   "title": "84c40a8ad5185e32ae59ee43",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "ef25c26ea87e9dda6103f54ab5a7675d4d8d9525724393e5a7f2488083118f02",
+   "slot": "2027-01-07T12:30:00+09:00",
+   "title": "ed860dda9ab53076b5493e81",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "557351f7c1a1004bc0c3dfd2f74c818980169ca4840100e7db2ad853d0f188ca",
+   "slot": "2027-01-07T20:00:00+09:00",
+   "title": "ffe30fe1f1e6520533596a39",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "7c3ea6b0942146e91a659eda10f5df7fda956fab630ea5471c432ece576bd7b8",
+   "slot": "2027-01-08T08:00:00+09:00",
+   "title": "f9365651fde1db44b2fcd938",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "f2520116bec41777105b46d12084c2a30d41544edfb764099d3184f3640537b8",
+   "slot": "2027-01-08T12:30:00+09:00",
+   "title": "38a4bf411686b062e1c0b624",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "063b38ab6b18bdbc4908da4130b17c14d8be1ba704c1b55fcc1d150514440170",
+   "slot": "2027-01-08T20:00:00+09:00",
+   "title": "9564742eeb55cfc2b895960a",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "ca535203de4566b3e5ca67f5a45bffe52317f674cfc6e55cfab5463932944aef",
+   "slot": "2027-01-09T08:00:00+09:00",
+   "title": "ffc3f850bbbfd20eebe6a11c",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "84d043161c69abd7c06eeca871b66245ce0e6af997dc9abe7bfcef977a724c05",
+   "slot": "2027-01-09T12:30:00+09:00",
+   "title": "1e32ab0daf8136e81437fbe8",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "8f57251a956ac90fb68913cb6e89c7a3bf53cc0aee952226be74e97580bbae26",
+   "slot": "2027-01-09T20:00:00+09:00",
+   "title": "1c3c146b303be4d69e71f0ca",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "fec22ea4eb2bfc39bb32f8e74518d99f44d2b2f91fede709937e8226aa2fa828",
+   "slot": "2027-01-10T08:00:00+09:00",
+   "title": "6bfb3faecfea3af2daa0da15",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "032caf1dec8f7debc68a0d15a84ddb9e5804f0be886c8e38dc064d828cfaf613",
+   "slot": "2027-01-10T12:30:00+09:00",
+   "title": "f21a0938ad13486bd20d5571",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "7c3b2302363ec4c34ef267419f4e31fc55115872b416d5af17c368a2c2769203",
+   "slot": "2027-01-10T20:00:00+09:00",
+   "title": "059ff9a402dcd59b5b7d5330",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "e22bab1fe999fa1c819b3d0773e925c341e960de1931717aa26a526217624ccc",
+   "slot": "2027-01-11T08:00:00+09:00",
+   "title": "089970207b8cc9cfb2f700d1",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "d05f0c448e1c2941a5178ff07f39f74fa77ec9828e94dc03c7c4ae8fc0b2203c",
+   "slot": "2027-01-11T12:30:00+09:00",
+   "title": "df67c6b8374df0d98d044666",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "06f2b69385c5ecbe0005afd78aecf9e122b639449f1f6d75535d39c2afd8fc7e",
+   "slot": "2027-01-11T20:00:00+09:00",
+   "title": "5a7737db3c1b59eb2fbe3f6c",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "34ae3df1a44f5d5244505e360b1612fda66cc9fa180b1d2fbaea3269b588e55c",
+   "slot": "2027-01-12T08:00:00+09:00",
+   "title": "ac9120ba76f67fc9a2015a14",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "fb627a15062176fb9d0dce5afaaceda5fd289ceb6807f91c7ca1cda95ccf76d6",
+   "slot": "2027-01-12T12:30:00+09:00",
+   "title": "4cb17f67848ef93f69d11a94",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "3160580f1ff745fe162ebdc088d78bd1f6c3c444f478d05fa9fa8ea11149a3d2",
+   "slot": "2027-01-12T20:00:00+09:00",
+   "title": "9108d9dd4380e1db227cc850",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "f8fbcfbc159788cf6324bd27c8f163e256225f427d3d21a1544d703ecfd179cf",
+   "slot": "2027-01-13T08:00:00+09:00",
+   "title": "1168117a4120e9afc9d5ad45",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "ffde1c5c6517aba4638b5ce88de6414c612c7ec1de7d3bb6cffeb32c569c6368",
+   "slot": "2027-01-13T12:30:00+09:00",
+   "title": "8833a71a6794c8c9e8ed7e24",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "faa7cfe018c56c5c8922dc2289b1c12ccce715375c508447b14fd5ed0591b4c7",
+   "slot": "2027-01-13T20:00:00+09:00",
+   "title": "62ab1419d898019dce829c78",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "0d1562c37b5d2033d1155d23ca93b60c89b8270902c7c8ab901d8c4ba64a711a",
+   "slot": "2027-01-14T08:00:00+09:00",
+   "title": "06f7953d28d3cba879bb63c3",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "c6a7478b7a98cb24385be02ba4e7f24f42e1858fe2d28f4e921df31d631954a0",
+   "slot": "2027-01-14T12:30:00+09:00",
+   "title": "ff59e6536dc3f04c1b437a78",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "f5de47b77b74f6b9bbcabec2c86c9c68a51ab340b258cc085eb2cbde1acee980",
+   "slot": "2027-01-14T20:00:00+09:00",
+   "title": "9d2e2a530615a241c82e5b08",
+   "topic": null
+  },
+  {
+   "captions": false,
+   "key": "71510e46147f3a3cb9dd38b0e7b3d854ef75e585cbc8f8b16f02b8d56e68f799",
+   "slot": "2027-01-15T08:00:00+09:00",
+   "title": "c7b4147555bb26785d30444a",
+   "topic": "080487e028a1e1579d1223f5"
+  },
+  {
+   "captions": false,
+   "key": "9d67c52688ae6bf65ce516d1e8ada38f21d876f8f9c503a423dea60e64293872",
+   "slot": "2027-01-15T12:30:00+09:00",
+   "title": "e35e4d74b04438bf6508307a",
+   "topic": "650ea87c1087a538f12a9c6a"
+  },
+  {
+   "captions": false,
+   "key": "602126cd6c6d2d9e643954889ba32f54a486fdd3d3684a4784a35e63603c7dce",
+   "slot": "2027-01-15T20:00:00+09:00",
+   "title": "4e0657a6b9516e24ee102945",
+   "topic": "5823a2b6c967debe399be1d4"
+  },
+  {
+   "captions": false,
+   "key": "93740dffa08ad08e7584678abb488b1edbf830af589f460620ea5056cf63accf",
+   "slot": "2027-01-16T08:00:00+09:00",
+   "title": "322df385573b9e95a7362b26",
+   "topic": "6cd1135e6b3a41d0d4f0c1ac"
+  },
+  {
+   "captions": false,
+   "key": "d25efc3ef0f42e6e816aa489674c95aa94d4cc2b6dfa73283ce22023e58f16e2",
+   "slot": "2027-01-16T12:30:00+09:00",
+   "title": "81acd2b1f832c8a14609774c",
+   "topic": "0ac627c8cdeac727a9f0f9cd"
+  },
+  {
+   "captions": false,
+   "key": "b825aa1f299cadac175db6085a808081dddab9f388cba8ab1ce2d65bae643346",
+   "slot": "2027-01-16T20:00:00+09:00",
+   "title": "ae09308a88c61bd69e66f6f5",
+   "topic": "56f94bdc3764f4bdaf19b4b9"
+  },
+  {
+   "captions": false,
+   "key": "3a4662bf9f13e604febf88a079e68d3aa41cffb8230c4108c123d788db62fdbe",
+   "slot": "2027-01-17T08:00:00+09:00",
+   "title": "8cc23a449f861a30402cb8e9",
+   "topic": "fab27a79204b44f842e0aaf3"
+  },
+  {
+   "captions": false,
+   "key": "e1661b01aea040e785dddcf03fe44346a5a6c616291e4d2334b2927a8249dbdf",
+   "slot": "2027-01-17T12:30:00+09:00",
+   "title": "4deb9ff651c8f34850237f56",
+   "topic": "e27bab6701c50cb39f9aebb3"
+  },
+  {
+   "captions": false,
+   "key": "623bbe6afee9c78bfc25b75a4c6e91121022fb22037c48fc4b6407b7dde13254",
+   "slot": "2027-01-17T20:00:00+09:00",
+   "title": "317a5728c65a3085c9131cec",
+   "topic": "b19cdbe177a70232bcb7f6d5"
+  },
+  {
+   "captions": false,
+   "key": "89e63277425f3ed14982305753bcd8e319db6ba8fd8225fe99ff90a8268a91f7",
+   "slot": "2027-01-18T10:00:00+09:00",
+   "title": "559eb0498b59c33c3ec2579f",
+   "topic": "ca5e22013eb228fabda422d5"
+  },
+  {
+   "captions": false,
+   "key": "190a93855c6f49a1014244b1fadeeb2a320d70934fe94c064f2f9a26862e2504",
+   "slot": "2027-01-18T12:30:00+09:00",
+   "title": "f0cb8bd9f44a6b88e86972bb",
+   "topic": "f10dbd2cd06605b4aaeb3d14"
+  },
+  {
+   "captions": false,
+   "key": "632ddeceb8789f1d0626f82623a4d3c21a10138daed6cc951603be5179055663",
+   "slot": "2027-01-19T10:00:00+09:00",
+   "title": "20b21eacc68d2899ec6543a8",
+   "topic": "10a384cb03caa7c4db569674"
+  },
+  {
+   "captions": false,
+   "key": "ca6c0b46d4275d791da122d8e2db1ccf04c63262a6603595b128a6369a01c31c",
+   "slot": "2027-01-19T12:30:00+09:00",
+   "title": "1d34193f8fa2c1011f709383",
+   "topic": "3103dc7a8412c8db8e39b48a"
+  },
+  {
+   "captions": false,
+   "key": "4ecba15a5165cc5f574034193fdfbd4dd44efab8d312d924f685f848ab4fde07",
+   "slot": "2027-01-20T10:00:00+09:00",
+   "title": "64b964557c1aafc78625ba1a",
+   "topic": "fc5d0e26e2bd793eb6ffd3e1"
+  },
+  {
+   "captions": false,
+   "key": "3671c01e19af3167ee5db2b3fca95c361126aff403b66684bb8d60b607197327",
+   "slot": "2027-01-20T12:30:00+09:00",
+   "title": "1e72d1e092c462bb72450339",
+   "topic": "41c466ea0a601ff5d6c486a5"
+  }
+ ],
+ "reviewed": "2026-12-30T21:14:16.322677+09:00",
+ "version": 1
+}
