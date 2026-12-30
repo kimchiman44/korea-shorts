@@ -27,6 +27,8 @@ on:
       - '.github/workflows/daily.yml'
       - 'daily/*.py'
       - 'daily/tribute.json'
+      - 'daily/redub-ready.json'
+      - '.github/redub/*.py'
       - 'daily/openings.json'
       - '.agents/skills/**'
       - 'studio/edit.py'
