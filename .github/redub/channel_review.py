@@ -1,5 +1,4 @@
 """Review future private uploads without revealing their titles or identifiers."""
-import base64
 import datetime as dt
 import hashlib
 import importlib.util
@@ -14,7 +13,6 @@ spec = importlib.util.spec_from_file_location("channel", root / "daily/channel.p
 c = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(c)
 FILE = "daily/redub-20261230.json"
-URL = "https://api.github.com/repos/" + c.REPO + "/contents/" + FILE
 
 
 def digest(value):
@@ -72,23 +70,75 @@ def record(v):
                 captions=v["contentDetails"].get("caption")=="true")
 
 
-def snapshot(token):
+SNAPSHOT = "501434fce66f0c05d9ad3e40abdee982f3388c8cbe89d40f577b536d727f19ad"
+WRITABLE = ("privacyStatus", "license", "embeddable", "publicStatsViewable",
+            "selfDeclaredMadeForKids", "containsSyntheticMedia")
+
+
+def preserved(video):
+    return {name: video["status"][name] for name in WRITABLE if name in video["status"]}
+
+
+def matches(video, saved):
+    return scheduled(video, dt.datetime.now(c.KST)) and record(video) == saved
+
+
+def private(video):
+    return (video["status"]["privacyStatus"] == "private"
+            and not video["status"].get("publishAt")
+            and video["snippet"]["channelId"] == c.CHANNEL)
+
+
+def cancel_one(token, vid, saved):
+    before = fetch(token, [vid])[vid]
+    c.check(matches(before, saved), "Reservation changed before update")
+    status = preserved(before)
+    c.check(set(WRITABLE[:4]) <= status.keys(), "Missing status settings")
+    headers = {"If-Match": before["etag"]} if before.get("etag") else {}
+    # Full replacement of writable status. Only publishAt is removed.
+    c.request(c.API+"videos?part=status", "PUT", token=token, headers=headers,
+              body={"id":vid, "status":status}, label="Unschedule")
+    after = fetch(token, [vid])[vid]
+    c.check(private(after) and preserved(after)==status, "Private status not confirmed")
+
+
+def cancel(token):
+    data = (root/FILE).read_bytes()
+    c.check(hashlib.sha256(data).hexdigest()==SNAPSHOT, "Unreviewed reservations")
+    expected = {r["key"]:r for r in json.loads(data)["reservations"]}
+    c.check(len(expected)==62, "Unexpected count")
     videos = inventory(token)
-    now = dt.datetime.now(c.KST)
-    rows = sorted([record(v) for v in videos.values() if scheduled(v,now)], key=lambda r:(r["slot"],r["key"]))
-    c.check(len({r["key"] for r in rows})==len(rows), "Duplicate key")
-    doc = dict(version=1, reviewed=now.isoformat(), reservations=rows)
-    raw = (json.dumps(doc,indent=1,sort_keys=True)+"\n").encode()
-    print(f"::notice title=Inventory::Future private {len(rows)}, tagged {sum(bool(r['topic']) for r in rows)}, caption flag {sum(r['captions'] for r in rows)}")
-    c.request(URL,"PUT",token=os.environ["GH_STATE"],label="Save reservation hashes",
-              body=dict(branch="main",message="Record pre-redub reservation fingerprints only [skip ci]",
-                        content=base64.b64encode(raw).decode()))
+    lookup = {digest(k):k for k in videos}
+    c.check(expected.keys()<=lookup.keys(), "Missing original videos")
+    targets = []
+    for key,row in expected.items():
+        vid = lookup[key]
+        if private(videos[vid]):
+            continue
+        c.check(matches(videos[vid],row), "Reviewed video changed, stop")
+        targets.append((vid,row))
+    print(f"::notice title=Redub::Matched {len(expected)}, scheduled {len(targets)}",flush=True)
+    done = 0
+    try:
+        for vid,row in targets:
+            cancel_one(token, vid, row)
+            done += 1
+            if done==1 or done%10==0:
+                print(f"::notice title=Redub::Verified private without schedule {done}",flush=True)
+    finally:
+        print(f"::notice title=Redub::Verified updates {done} of {len(targets)}",flush=True)
+    actual = inventory(token)
+    originals = fetch(token,[lookup[key] for key in expected])
+    confirmed = sum(private(v) for v in originals.values())
+    left = sum(scheduled(v,dt.datetime.now(c.KST)) for v in actual.values())
+    print(f"::notice title=Redub::Originals private without schedule {confirmed}, remaining channel reservations {left}")
+    c.check(confirmed==len(expected) and not left, "Final comparison incomplete")
 
 
 def main():
     c.check(os.environ.get("GITHUB_REPOSITORY")==c.REPO and c.redubbing(), "Wrong repository or queue active")
-    c.check(os.environ.get("GITHUB_REF")=="refs/tags/check-redub-20261230-01","Unexpected ref")
-    snapshot(c.auth())
+    c.check(os.environ.get("GITHUB_REF")=="refs/tags/unschedule-redub-20261230-01","Unexpected ref")
+    cancel(c.auth())
 
 
 if __name__=="__main__":
