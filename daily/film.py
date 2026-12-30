@@ -30,6 +30,9 @@ def camera(original,a,s,p):
     return rgb,xy
 
 def annotate(im,s,p,point,c):
+    if 'nuri_scene' in s:
+        from .nuri_graphic import engines
+        engines(im,s['nuri_scene'],p,c)
     if s.get('rail_phase'):
         from .rail_graphic import draw
         draw(im,s['rail_phase'],p)
@@ -187,6 +190,11 @@ def cut(ep,scenes,assets,variant):
             if s['media'] in wide_seen:s.pop('panorama')
             else:wide_seen.add(s['media'])
         s['drift']=(.046 if variant=='story' else .068)*(-1 if i%2 else 1)
+        if ep.get('topic')=='누리호 엔진':
+            s['nuri_scene']=i
+            s['camera']=[.5,.48,1.02,1.21] if i%2 else [.5,.5,1.21,1.02]
+            s['drift']=.082*(-1 if i%2 else 1)
+            if i in (11,12,13,14):s['panorama']=True
         if ep.get('category') in ('sports','technology','industry') and i in (3,8,14):
             s['transition']='wipe'
         else:s['transition']='fade' if i in (3,10,15) and variant=='story' else ''

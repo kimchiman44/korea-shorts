@@ -1,12 +1,12 @@
 name: Verify Typecast re-recordings
 on:
   push:
-    tags: ['redub-review-20261230-b']
+    tags: ['redub-review-20261230-c']
 permissions:
   contents: read
 jobs:
   film:
-    if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/tags/redub-review-20261230-b' && github.event.created && !github.event.deleted && !github.event.repository.private && github.run_attempt == 1
+    if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/tags/redub-review-20261230-c' && github.event.created && !github.event.deleted && !github.event.repository.private && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
