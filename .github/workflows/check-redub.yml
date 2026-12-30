@@ -1,0 +1,30 @@
+name: Check private reservations for narration replacement
+on:
+  push:
+    tags: ['check-redub-20261230-01']
+permissions:
+  contents: read
+concurrency:
+  group: korea-discovery-production
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/tags/check-redub-20261230-01' && github.event.created && !github.event.deleted && !github.event.repository.private && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Confirm reviewed main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/kimchiman44/korea-shorts/commits/main --jq .sha)" = "$GITHUB_SHA"
+      - name: Read YouTube reservations and checkpoint only hashes and times
+        env:
+          YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
+          GH_STATE: ${{ github.token }}
+        run: python3 -I .github/redub/channel_review.py
