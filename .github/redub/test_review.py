@@ -149,10 +149,18 @@ class Reissue(unittest.TestCase):
     def test_gate_blocks_before_edit_and_unconfirmed_delivery(self):
         with patch.object(pub.r,'session',return_value=('mock',False)),patch.object(pub,'current',return_value=('s',self.state)), \
              patch.object(pub.r,'cancel',return_value=False),patch.object(pub,'store') as store, \
-             patch.object(pub.c,'ledger') as legacy:
+             patch.object(pub.c,'ledger') as legacy, patch.object(pub.c,'read',return_value={}):
             pub.gate()
             store.assert_not_called()
             legacy.assert_not_called()
+
+
+    def test_exchange_cannot_restart_bulk_cancellation(self):
+        with patch.object(pub.r,'session',return_value=('mock',True)), patch.object(pub,'current',return_value=('s',self.state)), \
+             patch.object(pub.c,'read',return_value={'exchange':'2027-01-01'}), patch.object(pub.r,'cancel') as cancel:
+            with self.assertRaises(pub.c.Closed):
+                pub.gate()
+            cancel.assert_not_called()
 
 
 if __name__=='__main__':
