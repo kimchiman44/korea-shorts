@@ -3,13 +3,13 @@
  "jobs": {
   "71510e46147f3a3cb9dd38b0e7b3d854ef75e585cbc8f8b16f02b8d56e68f799": {
    "category": "history",
-   "phase": "exchanging",
    "reservedAt": "2027-01-01T00:21:55.854929+09:00",
    "sha256": "770237ab93c942f5acceca8125af7785b56473502673c15b946d5b2bdc62f896",
    "slot": "2027-01-01T20:00:00+09:00",
-   "state": "pending",
+   "state": "confirmed",
    "topic": "080487e028a1e1579d1223f5",
-   "video": "cf5bfbe9f08eb95d94b61fc16951e47eb4129106ec4214667655e0d11c52c0e7"
+   "video": "cf5bfbe9f08eb95d94b61fc16951e47eb4129106ec4214667655e0d11c52c0e7",
+   "voice": "\uc7ac\uc900"
   },
   "93740dffa08ad08e7584678abb488b1edbf830af589f460620ea5056cf63accf": {
    "category": "technology",
