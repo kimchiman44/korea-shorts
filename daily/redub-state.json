@@ -22,7 +22,7 @@
   },
   "d25efc3ef0f42e6e816aa489674c95aa94d4cc2b6dfa73283ce22023e58f16e2": {
    "category": "food",
-   "phase": "processing",
+   "phase": "private",
    "reservedAt": "2027-01-01T00:21:07.745503+09:00",
    "sha256": "0d440801eb9b1039ca956b9353c262ad7f030830b36b812c92208d92d1565b13",
    "slot": "2027-01-01T12:30:00+09:00",
