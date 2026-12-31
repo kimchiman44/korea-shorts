@@ -1,6 +1,7 @@
 name: Korea Discovery Daily
-run-name: "한국의 발견 · ${{ github.event_name }} · ${{ (github.event_name == 'schedule' || inputs.publish) && '제작 및 예약' || '점검' }}"
+run-name: "한국의 발견 · ${{ github.event_name }} · ${{ (github.event_name == 'schedule' || github.event_name == 'create' || inputs.publish) && '제작 및 예약' || '점검' }}"
 on:
+  create:
   schedule:
     - cron: '47 3 * * *'
     - cron: '40 11 * * *'
@@ -40,6 +41,33 @@ concurrency:
   group: ${{ github.event_name == 'push' && 'korea-discovery-checks' || 'korea-discovery-production' }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
+  jan01:
+    if: github.event_name == 'create' && github.event.ref_type == 'branch' && github.event.ref == 'jan01-2027-approve-b2f6d513b124' && github.actor_id == '206394919' && github.repository == 'kimchiman44/korea-shorts' && !github.event.repository.private && vars.SHORTS_PAUSED != 'true' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require current main and the exact approved January 1 review archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$(gh api repos/kimchiman44/korea-shorts/commits/main --jq .sha)"
+          test -f daily/redub.hold
+          echo 'b2f6d513b124d799f797aeed874abbeb1d5a91434f79c55c8345f21c642a8e8a  daily/redub-ready.json' | sha256sum -c -
+          mkdir -p queue
+          gh api repos/kimchiman44/korea-shorts/actions/artifacts/18336777434/zip > queue/review.zip
+          python3 -I .github/redub/test_exchange.py
+      - name: Exchange only the three verified reservations at their original KST times
+        env:
+          GH_STATE: ${{ github.token }}
+          YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
+        run: python3 -I .github/redub/publish.py jan01
   daily:
     if: github.repository == 'kimchiman44/korea-shorts' && github.ref == 'refs/heads/main' && !github.event.repository.private && vars.SHORTS_PAUSED != 'true'
     runs-on: ubuntu-24.04

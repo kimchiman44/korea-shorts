@@ -218,7 +218,38 @@ def gate():
         print('artifact='+str(config['artifact']),file=out)
 
 
+def jan01():
+    # Manual release of one inspected archive on exactly the reviewed main.
+    # This cannot run the ordinary cancellation, insert or slot selection paths.
+    env=os.environ
+    c.check(env.get('GITHUB_REPOSITORY')==c.REPO and env.get('GITHUB_EVENT_NAME')=='create'
+            and env.get('GITHUB_REF')=='refs/heads/jan01-2027-approve-b2f6d513b124'
+            and env.get('GITHUB_ACTOR_ID')=='206394919' and env.get('GITHUB_RUN_ATTEMPT')=='1'
+            and c.redubbing(),'Unexpected release event')
+    file=r.root/'daily/redub-ready.json'
+    c.check(hashlib.sha256(file.read_bytes()).hexdigest()=='b2f6d513b124d799f797aeed874abbeb1d5a91434f79c55c8345f21c642a8e8a',
+            'Unapproved review receipt')
+    config=c.read(file)
+    roster=r.roster()
+    unpack(c.WORK/'review.zip',DIRECTORY,config,roster)
+    _,state=current()
+    if state.get('superseded'):
+        print('::notice title=Voice exchange::Already claimed. No action.')
+        return
+    remote=c.request('https://api.github.com/repos/'+c.REPO+'/commits/main',
+                     token=env['GH_STATE'],label='Verify main revision')
+    c.check(remote['sha']==env.get('GITHUB_SHA'),'Superseded commit')
+    x=exchange()
+    x.targets(config,roster,state)
+    c.check(x.window(),'Window closed')
+    token,edit=r.session()
+    c.check(edit,'Editing permission missing')
+    x.apply(token,config,roster)
+
+
 def main():
+    if sys.argv[1:]==['jan01']:
+        return jan01()
     c.check(os.environ.get('GITHUB_REPOSITORY')==c.REPO and c.redubbing()
             and os.environ.get('GITHUB_REF')=='refs/heads/main','Main and active hold required')
     op=sys.argv[1:]
