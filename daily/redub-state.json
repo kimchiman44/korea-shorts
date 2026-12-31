@@ -6,8 +6,9 @@
    "reservedAt": "2026-12-31T20:42:05.314726+09:00",
    "sha256": "e6ff2854cf698f3f69327b6c7471f0345f3a2d8975407c8504683eafdc6e7116",
    "slot": "2027-01-01T20:00:00+09:00",
-   "state": "pending",
-   "topic": "080487e028a1e1579d1223f5"
+   "state": "confirmed",
+   "topic": "080487e028a1e1579d1223f5",
+   "video": "3c9bb9c56987d95a0143faf3686bce28541a2a2c0fa46508ef6e00f6e642496d"
   },
   "93740dffa08ad08e7584678abb488b1edbf830af589f460620ea5056cf63accf": {
    "category": "technology",
