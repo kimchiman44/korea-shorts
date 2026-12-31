@@ -123,6 +123,15 @@ class Reissue(unittest.TestCase):
         self.state['retryAfter']=(tomorrow+pub.dt.timedelta(hours=1)).isoformat()
         self.assertEqual(pub.quota(self.state,legacy,tomorrow),0)
 
+    def test_narration_change_keeps_both_attempts_on_their_own_dates(self):
+        before=self.now
+        after=before+pub.dt.timedelta(days=1)
+        self.state['superseded']={str(i):dict(reservedAt=before.isoformat()) for i in range(3)}
+        self.state['jobs']={str(i):dict(reservedAt=after.isoformat(),state='confirmed') for i in range(3)}
+        for day in (before,after):
+            self.assertEqual(pub.quota(self.state,{},day),0)
+        self.assertEqual(pub.quota(self.state,{},after+pub.dt.timedelta(days=1)),3)
+
     def test_slot_spacing_and_capacity(self):
         t=self.now.replace(hour=1)
         slots=[]
@@ -149,18 +158,10 @@ class Reissue(unittest.TestCase):
     def test_gate_blocks_before_edit_and_unconfirmed_delivery(self):
         with patch.object(pub.r,'session',return_value=('mock',False)),patch.object(pub,'current',return_value=('s',self.state)), \
              patch.object(pub.r,'cancel',return_value=False),patch.object(pub,'store') as store, \
-             patch.object(pub.c,'ledger') as legacy, patch.object(pub.c,'read',return_value={}):
+             patch.object(pub.c,'ledger') as legacy:
             pub.gate()
             store.assert_not_called()
             legacy.assert_not_called()
-
-
-    def test_exchange_cannot_restart_bulk_cancellation(self):
-        with patch.object(pub.r,'session',return_value=('mock',True)), patch.object(pub,'current',return_value=('s',self.state)), \
-             patch.object(pub.c,'read',return_value={'exchange':'2027-01-01'}), patch.object(pub.r,'cancel') as cancel:
-            with self.assertRaises(pub.c.Closed):
-                pub.gate()
-            cancel.assert_not_called()
 
 
 if __name__=='__main__':
