@@ -1,5 +1,6 @@
 """Prepare an existing, time-aligned Typecast take for the Shorts renderer."""
 import math
+import re
 import subprocess
 from pathlib import Path
 
@@ -20,7 +21,7 @@ def _rms(x):
     return np.sqrt(np.mean(blocks ** 2, axis=1))
 
 
-def _shorten_pauses(samples, cues):
+def _shorten_pauses(samples, cues, emphasis=None):
     """Shorten only quiet room tone wholly between separate speech cues."""
     energy = _rms(samples)
     speech = energy[energy >= .005]
@@ -33,14 +34,16 @@ def _shorten_pauses(samples, cues):
     minimum = round(max(25., len(cues) * 1.5) * SR)
     for i in range(len(cues) - 1, 0, -1):
         end, begin = cues[i - 1, 1], cues[i, 0]
-        if begin - end < .68:
+        # Keep a little more space before a reveal than before ordinary copy.
+        target = .52 if emphasis is None else (.36 if emphasis[i] else .26)
+        if begin - end < (.68 if emphasis is None else target + .04):
             continue
         first, last = math.ceil(end * SR / HOP), math.floor(begin * SR / HOP)
         edges = np.flatnonzero(np.diff(np.r_[False, quiet[first:last], False])).reshape(-1, 2)
         if not len(edges):
             continue
         a, b = max(edges, key=lambda pair: pair[1] - pair[0])
-        remove = min(round((begin - end - .52) * SR), (b - a - 12) * HOP - len(fade),
+        remove = min(round((begin - end - target) * SR), (b - a - 12) * HOP - len(fade),
                      len(samples) - minimum)
         if remove < 2 * HOP:
             continue
@@ -50,6 +53,99 @@ def _shorten_pauses(samples, cues):
         samples = np.concatenate((samples[:pos], blend, samples[pos + remove + len(fade):]))
         cues[i:] -= remove / SR
     return samples, cues
+
+
+def _tempo(samples, rate):
+    raw = subprocess.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-f", "f32le", "-ac", "1", "-ar",
+        str(SR), "-i", "pipe:0", "-af", f"atempo={rate:.8f}", "-f", "f32le", "pipe:1"
+    ], input=samples.astype("<f4").tobytes(), capture_output=True, check=True).stdout
+    output = np.frombuffer(raw, dtype="<f4").astype(float)
+    require(abs(len(output) - len(samples) / rate) < .12 * SR, "Unexpected retiming drift")
+    return output
+
+
+_EMPHASIS = re.compile(
+    r"\d|그런데|하지만|반전|오히려|놀랍게도|사실은|결국|최초|최대|최고|유일|"
+    r"세계\s*기록|금메달|우승|성공|돌파|달성|국산화|독자\s*개발|"
+    r"(?:한국|국내|우리)(?:에서|의)?\s*(?:기술|개발|생산)")
+
+
+def _presence(samples):
+    """Broad +2 dB peaking EQ at 2.65 kHz for consonant definition (Q 0.85)."""
+    # Audio EQ Cookbook peaking biquad. Keep the bass and upper hiss neutral.
+    gain = 10 ** (2 / 40)
+    omega = 2 * math.pi * 2650 / SR
+    middle = -2 * math.cos(omega)
+    alpha = math.sin(omega) / (2 * .85)
+    return signal.lfilter([1 + alpha * gain, middle, 1 - alpha * gain],
+                          [1 + alpha / gain, middle, 1 - alpha / gain], samples)
+
+
+def _newsroom(samples, cues, beats):
+    """Pace audible phrases without splitting a continuous utterance."""
+    # Punctuation can occupy an entire pause in the supplied character times.
+    # Narrow the marks to actual sound before looking for quiet edit points.
+    energy = _rms(samples)
+    cues = cues.copy()
+    for i, (begin, end) in enumerate(cues):
+        # Only full blocks belong unambiguously to this cue. A partial block
+        # could otherwise assign the next onset to the preceding pause.
+        a, b = math.ceil(begin * SR / HOP), math.floor(end * SR / HOP)
+        sound = np.flatnonzero(energy[a:b] >= .0015)
+        require(sound.size >= 8, "Missing speech in beat")
+        if sound[0] > 0:
+            cues[i, 0] = (a + sound[0]) * HOP / SR
+        if a + sound[-1] + 1 < b:
+            cues[i, 1] = (a + sound[-1] + 1) * HOP / SR
+
+    emphasis = [bool(_EMPHASIS.search(cap + " " + spoken)) for cap, spoken, *_ in beats]
+    samples, cues = _shorten_pauses(samples, cues, emphasis)
+    energy = _rms(samples)
+    boundaries = [(0, 0)]
+    for i in range(1, len(cues)):
+        a = math.ceil(cues[i-1, 1] * SR / HOP)
+        b = math.floor(cues[i, 0] * SR / HOP)
+        # Never splice breaths, a trailing consonant or connected speech.
+        # Typecast sometimes ends the timestamp before the final consonant.
+        # Find an actual quiet run within the gap, leaving its audible edges intact.
+        if b - a >= 7:
+            quiet = energy[a:b] < .0015
+            edges = np.flatnonzero(np.diff(np.r_[False, quiet, False])).reshape(-1, 2)
+            if len(edges):
+                u, v = max(edges, key=lambda pair: pair[1] - pair[0])
+                if v - u >= 7:
+                    boundaries.append((i, (2*a + u + v) * HOP // 2))
+    boundaries.append((len(cues), len(samples)))
+
+    rates = np.ones(len(cues))
+    audio = []
+    offset = 0
+    for (i, left), (j, right) in zip(boundaries, boundaries[1:]):
+        part = samples[left:right]
+        # Never rush an entire sentence if it flows straight into the story.
+        hook = i == 0 and len(part) < 5 * SR
+        pace = 1.06 if hook else (.97 if any(emphasis[i:j]) else 1.)
+        if pace != 1. and len(part) >= .5 * SR:
+            part = _tempo(part, pace)
+        rates[i:j] = (right - left) / len(part)
+        cues[i:j] = ((cues[i:j] * SR - left) / rates[i] + offset) / SR
+        audio.append(part)
+        offset += len(part)
+
+    # Smooth level changes over 40 ms. Even connected phrases can have focus.
+    samples = np.concatenate(audio)
+    for i, (begin, end) in enumerate(cues):
+        if i and not emphasis[i]:
+            continue
+        part = samples[round(begin * SR):round(end * SR)]
+        ramp = min(len(part) // 2, 2 * HOP)
+        gain = 10 ** ((1.2 if i == 0 else .9) / 20)
+        fade = np.linspace(1., gain, ramp)
+        part[:ramp] *= fade
+        part[ramp:-ramp] *= gain
+        part[-ramp:] *= fade[::-1]
+    return samples, cues, rates
 
 
 def _fit(samples, cues):
@@ -63,12 +159,7 @@ def _fit(samples, cues):
         rate = seconds / target
         require(.92 <= rate <= 1.18, "Review duration before retiming")
         # atempo acts once on the full reading. No word-level splices or repitching.
-        raw = subprocess.run([
-            "ffmpeg", "-nostdin", "-v", "error", "-f", "f32le", "-ac", "1", "-ar",
-            str(SR), "-i", "pipe:0", "-af", f"atempo={rate:.8f}", "-f", "f32le", "pipe:1"
-        ], input=samples.astype("<f4").tobytes(), capture_output=True, check=True).stdout
-        samples = np.frombuffer(raw, dtype="<f4").astype(float)
-        require(abs(len(samples) / SR - target) < .12, "Unexpected retiming drift")
+        samples = _tempo(samples, rate)
         speed = seconds * SR / len(samples)
         cues = cues / speed
     frames = math.ceil(len(samples) / FRAME)
@@ -88,7 +179,7 @@ def _level(samples):
     return _rms(samples) >= 10 ** (-45 / 20)
 
 
-def sync(ep, folder, wav_path, timings):
+def sync(ep, folder, wav_path, timings, *, dynamic=False):
     """Emit a continuous mono master, matching SRT, script and scene records.
 
     Supply the timings of each spoken beat in seconds, from the same take and
@@ -120,6 +211,12 @@ def sync(ep, folder, wav_path, timings):
     first, last = voiced[0] * HOP, (voiced[-1] + 1) * HOP
     require(first / SR >= cues[0, 0] - .4 and last / SR <= cues[-1, 1] + .4,
             "Speech outside the timed script")
+    if dynamic:
+        # Keep at least 100 ms before the first voiced onset when trimming
+        # a quiet inhalation. Do not trim past the first supplied speech cue.
+        onsets = np.flatnonzero(_rms(x) >= .005)
+        if onsets.size:
+            first = max(first, min((onsets[0] - 2) * HOP, round(cues[0, 0] * SR)))
     start = max(0, first - 3 * HOP)
     stop = min(len(x), last + 8 * HOP)
     x = x[start:stop]
@@ -127,8 +224,14 @@ def sync(ep, folder, wav_path, timings):
     tail = max(0, 10 * HOP - (stop - last))
     x = np.pad(x, (lead, tail))
     cues = np.clip(cues + (lead - start) / SR, 0, len(x) / SR)
-    x, cues = _shorten_pauses(x, cues)
+    if dynamic:
+        x, cues, rates = _newsroom(x, cues, beats)
+    else:
+        x, cues = _shorten_pauses(x, cues)
+        rates = np.ones(len(cues))
     x, cues, speed = _fit(x, cues)
+    if dynamic:
+        x = _presence(x)
     active = _level(x)
     hits = np.flatnonzero(active)
     require(hits.size and np.diff(np.r_[-1, hits, len(active)]).max() <= 60,
@@ -157,7 +260,8 @@ def sync(ep, folder, wav_path, timings):
                 "Review speech and caption alignment")
         lines.append(dict(start=left/FPS, end=right/FPS, frames=right-left,
                           speech_start=float(begin), speech_end=float(finish), text=cap,
-                          spoken=spoken, query=query, accent=accent, source=src, speed=speed))
+                          spoken=spoken, query=query, accent=accent, source=src,
+                          speed=float(rates[i] * speed)))
 
     folder.mkdir(exist_ok=True, parents=True)
     sf.write(folder / "voice.wav", x, SR, subtype="PCM_24")

@@ -267,6 +267,8 @@ def ledger():
     book=json.loads(base64.b64decode(result['content']))
     check(book.get('version')==1 and isinstance(book['slots'],dict),'State incompatible')
     slots=Reservations(book['slots'])
+    slots.voice_attempts=book.get('voiceAttempts',{})
+    check(isinstance(slots.voice_attempts,dict),'Invalid recording claims')
     if 'uploadRetryAt' in book:slots.retry_after=parse(book['uploadRetryAt'])
     slots.slot_floor=book.get('slotFloor',{})
     check(isinstance(slots.slot_floor,dict) and all(
@@ -277,6 +279,7 @@ def ledger():
 def save(sha,slots):
     doc=dict(version=1,slots=slots)
     if getattr(slots,'slot_floor',None):doc['slotFloor']=slots.slot_floor
+    if getattr(slots,'voice_attempts',None):doc['voiceAttempts']=slots.voice_attempts
     if getattr(slots,'retry_after',None):doc['uploadRetryAt']=slots.retry_after.isoformat()
     data=json.dumps(doc,sort_keys=True,indent=1).encode()+b'\n'
     payload=dict(message='Record Shorts scheduling checkpoint [skip ci]',branch='main',
@@ -416,6 +419,11 @@ def validate(folder):
     check(meta['handle']=='@한국의발견스토리' and 0<len(meta['title'])<=95 and
           0<len(meta['description'].encode())<=5000,'Invalid metadata')
     src=read(folder/'sources.json')
+    # No untrusted imports in the OAuth process. Fail closed even on old review archives.
+    approved=read(Path(__file__).with_name('narrator.json'))
+    check(src.get('voice')==approved and approved.get('synthetic') is True
+          and ('AI로 합성한 한국어 내레이션 · Typecast '+approved['preset']+' | ') in meta['description'],
+          'Wrong channel narrator, delivery profile or voice disclosure')
     check(item['topic'] in meta['description'] and src['episode']=='90_k'+item['key'],'Topic mismatch')
     check(src['facts'] and all(x['status']=='matched' and x['terms'] for x in src['facts']),'Evidence missing')
     category=item.get('category')

@@ -1,13 +1,12 @@
 from pathlib import Path
-import hashlib, json, math, re, shutil
+import math, re, shutil
 import numpy as np
 import cv2
 from PIL import ImageDraw
-from studio import edit
+from studio import edit, narrator
 from studio.base import write, read, digest, require, install_fonts
-from studio.produce import package, storyboard, mix, audit, TYPECAST_MISO, TYPECAST_LICENSE
+from studio.produce import package, storyboard, mix, audit
 from studio.graphics import txt, fit, ease
-from studio.voice import narrate
 from . import editorial
 from .heritage import Skip
 
@@ -217,35 +216,22 @@ def review_speech(ep,scenes):
                           floorSeconds=floor,flags=[{k:cut[k] for k in ('kind','start','end')}
                                                     for cut in result['cuts']])
 
-def _narrate_f1(folder,ep,variant):
-    speed=1.025 if variant=='story' else 1.08
-    if ep.get('category')=='tribute':speed=.965 if variant=='story' else 1.01
-    for _ in range(3):
-        ep['speeds']={str(i):round(speed+(.035 if len(b[1])>16 else 0)
-                       -(.05 if '?' in b[1] or i==len(ep['beats'])-1 else 0),3)
-                       for i,b in enumerate(ep['beats'])}
-        try:
-            sc=narrate(ep,folder,'F1')
-            seconds=sc[-1]['end']
-        except ValueError as err:
-            if 'invalid phrase audio' in str(err) or 'TTS missing' in str(err):
-                speed=max(.91,speed-.075)
-                continue
-            if 'Review duration' not in str(err):raise
-            seconds=float(str(err).split()[-1][:-1])
-        n=len(ep['beats'])
-        if max(25,n*1.5)<=seconds<=min(60,n*3):break
-        speed=max(.9,min(1.24,speed*(1.10 if seconds>min(60,n*3) else .92)))
-    else:raise Skip('duration')
-    return sc
+def _staged_take(ep):
+    """Ordinary films and tributes must use a verified take for this exact script."""
+    from .channel import WORK
+    key = narrator.speech_hash([b[1] for b in ep['beats']])
+    folder = WORK / 'audio'
+    manifest = folder / (key + '.json')
+    if not manifest.is_file() or manifest.is_symlink() or folder.is_symlink():
+        raise Skip('Approved male narration not staged')
+    return dict(read(manifest), wav=manifest.with_suffix('.wav'))
 
 
 def _redub(folder,ep,take):
     from studio.redub_audio import sync
-    require(isinstance(take,dict) and take.get('voice_id')==TYPECAST_MISO,
-            'Expected the approved Typecast voice')
-    speech=json.dumps([b[1] for b in ep['beats']],ensure_ascii=False).encode()
-    require(hashlib.sha256(speech).hexdigest()==take.get('speechHash'),
+    require(isinstance(take,dict) and take.get('voice_id')==narrator.VOICE
+            and take.get('profile')==narrator.REVISION, 'Expected approved Typecast narrator and settings')
+    require(narrator.speech_hash([b[1] for b in ep['beats']])==take.get('speechHash'),
             'Narration script changed')
     require(isinstance(take.get('wav'),(str,Path)) and 'timings' in take,
             'Incomplete Typecast take')
@@ -255,14 +241,14 @@ def _redub(folder,ep,take):
             and digest(wav)==take.get('sha256'), 'Narration recording changed')
     require(not any((folder/name).exists() for name in ('film.mp4','delivery.json','qa.json')),
             'Expected fresh redub staging folder')
-    sc=sync(ep,folder,wav,take['timings'])
+    sc=sync(ep,folder,wav,take['timings'],dynamic=True)
     install_fonts()
     return sc
 
 
 def make(folder,ep,assets,variant,*,take=None):
     folder.mkdir(parents=True,exist_ok=True)
-    sc=_narrate_f1(folder,ep,variant) if take is None else _redub(folder,ep,take)
+    sc=_redub(folder,ep,_staged_take(ep) if take is None else take)
     seconds=sc[-1]['end']
     cut(ep,sc,assets,variant)
     editorial.apply_cuts(sc,ep.get('trial'))
@@ -276,14 +262,11 @@ def make(folder,ep,assets,variant,*,take=None):
     except edit.InvalidCover as exc:
         raise Skip('quality') from exc
     finally:edit.camera,edit.annotate=original,old
-    package(folder,ep,sc,assets,ep['sources'],'F1' if take is None else TYPECAST_MISO)
-    if take is not None:
-        voice=read(folder/'sources.json')['voice']
-        require(voice['provider']=='Typecast' and voice['preset']=='미소' and
-                voice['voice_id']==TYPECAST_MISO and voice['synthetic'] is True and
-                voice['license']==TYPECAST_LICENSE and
-                'AI로 합성한 한국어 내레이션 · Typecast 미소' in read(folder/'upload.json')['description'],
-                'Typecast disclosure mismatch')
+    package(folder,ep,sc,assets,ep['sources'],narrator.VOICE)
+    voice=read(folder/'sources.json')['voice']
+    require(voice==narrator.PROFILE and
+            ('AI로 합성한 한국어 내레이션 · Typecast '+voice['preset']) in read(folder/'upload.json')['description'],
+            'Typecast disclosure mismatch')
     qa=audit(folder,sc,assets)
     print(ep['topic'],round(seconds,2),'s',len(sc),'cuts',len(assets),'images',
           qa['errors'],qa['warnings'],flush=True)

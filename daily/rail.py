@@ -88,9 +88,7 @@ def prepare():
     return ep, photos
 
 
-def render(folder, plan):
-    """Render one episode without access to OAuth, without a publisher or remote writes."""
-    from .film import make
+def selected(plan):
     topics = set(plan['topics'])
     titles = set(plan['titles'])
     if any(channel.fingerprint(t) in topics for t in (TOPIC, TRIBUTE)) or channel.fingerprint(TITLE) in titles:
@@ -102,13 +100,20 @@ def render(folder, plan):
     if ep['title'] != TITLE or ep['beats'][0][0] != TITLE:
         raise Skip('rail script changed')
     ep['editorial'] = receipt
+    return ep, photos
+
+
+def render(folder, plan):
+    from .film import make
+    ep, photos = selected(plan)
+    receipt = ep['editorial']
     make(folder, ep, photos, 'story')
     item, meta, path = channel.validate(folder)
     if item['category']!='industry' or item['topic']!=TOPIC or meta['title']!=TITLE:
         raise Skip('rail manifest mismatch')
     write(folder/'editorial.json', receipt)
     qa = channel.read(folder/'qa.json')
-    print('::notice title=Rail QA::F1, 1080x1920, 30fps, '
+    print('::notice title=Rail QA::Typecast, 1080x1920, 30fps, '
           f"{qa['media']['seconds']:.2f}s, {qa['picture']['decoded']} frames, "
           f"{qa['sources']['used']} photos, {qa['sound']['lufs']} LUFS, "
           f"{qa['sound']['true_peak_dbtp']} dBTP, no errors or warnings. SHA256 {item['sha256']}", flush=True)
@@ -146,16 +151,13 @@ def delivery(folder, plan):
     if (any(channel.fingerprint(t) in plan['topics'] for t in (TOPIC, TRIBUTE))
             or channel.fingerprint(TITLE) in plan['titles']):
         raise Skip('Railway subject is already occupied')
-    # Only fully validated folders are visible to the publisher. If the
-    # one-day artifact expires, repeat full asset verification and QA.
+    # The original archive is a historical F1 preview, never a new delivery.
     try:
         with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
             stage=Path(tmp)/'verified'
             if BUNDLE.is_file():
-                item=unpack(BUNDLE,stage)
-                print('::notice title=Rail delivery::Verified the exact reviewed MP4 and metadata.')
-            else:
-                item=render(stage,plan)
+                raise Skip('Historical archive is not eligible for delivery')
+            item=render(stage,plan)
             if folder.exists():
                 raise Skip('Occupied queue directory')
             stage.rename(folder)

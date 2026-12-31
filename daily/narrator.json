@@ -1,0 +1,12 @@
+{
+  "provider": "Typecast",
+  "preset": "재준",
+  "voice_id": "tc_653220349ba8419521ae8a63",
+  "model": "ssfm-v31",
+  "language": "kor",
+  "prompt": {"emotion_type": "smart"},
+  "output": {"audio_format": "wav", "target_lufs": -18, "audio_tempo": 1.04, "audio_pitch": 0},
+  "delivery": "news-ko-v1",
+  "synthetic": true,
+  "license": "https://typecast.ai/kr/pricing/api/"
+}

@@ -11,9 +11,9 @@ import wave
 from studio import typecast_api as tc
 
 
-VOICE = 'tc_000000000000000000000000'
-STOCK = dict(voice_id=VOICE, voice_type='original', voice_name={'kor': '테스트'},
-             gender='female', age='middle_age', models=[dict(version=tc.MODEL)])
+VOICE = tc.narrator.VOICE
+STOCK = dict(voice_id=VOICE, voice_type='original', voice_name={'kor': '재준'},
+             gender='male', age='middle_age', models=[dict(version=tc.MODEL)])
 SCRIPT = ['한국의', '기술입니다.']
 
 
@@ -49,7 +49,9 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(path, '/v1/text-to-speech/with-timestamps?granularity=char')
         self.assertEqual(body['language'], 'kor')
         self.assertEqual(body['voice_id'], VOICE)
-        self.assertEqual(body['output']['audio_format'], 'wav')
+        self.assertEqual(body['output'], dict(audio_format='wav', target_lufs=-18, audio_tempo=1.04, audio_pitch=0))
+        self.assertEqual(body['prompt'], dict(emotion_type='smart'))
+        self.assertEqual(body['model'], 'ssfm-v31')
         self.charges.append(body['text'])
         return self.generate(body['text'])
 
@@ -64,15 +66,25 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(result['duration'], 1.)
         self.assertTrue(result['wav'].is_file())
         self.assertEqual([r['credits'] for r in (result, duplicate, repeated)], [10, 0, 0])
-        self.assertEqual(tc.choose_voice('테스트'), VOICE)
+        self.assertEqual(tc.choose_voice('재준'), VOICE)
 
-    def test_no_clones_male_or_child(self):
+    def test_no_swapped_clone_female_or_child(self):
         for fields in [dict(voice_type='custom'), dict(voice_id='uc_private'),
-                       dict(gender='male'), dict(age='child'), dict(models=[])]:
+                       dict(gender='female'), dict(age='child'), dict(voice_name={'kor':'다른 보이스'}), dict(models=[])]:
             self.voices = [{**STOCK, **fields}]
             with self.assertRaises(tc.TypecastError):
                 self.batch()
         self.assertFalse(self.charges)
+
+    def test_voice_is_pinned_and_old_cache_is_preserved(self):
+        path = self.cache / 'voice.id'
+        path.write_text('tc_677f2ac4934cbfb52bee8a9c')
+        with self.assertRaises(tc.TypecastError):
+            self.batch()
+        self.assertEqual(path.read_text(), 'tc_677f2ac4934cbfb52bee8a9c')
+        self.assertFalse(self.charges)
+        with self.assertRaises(tc.TypecastError):
+            tc.choose_voice('미소')
 
     def test_subscription_validation(self):
         for plan in ['free', 'custom', '', None]:

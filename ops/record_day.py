@@ -10,10 +10,10 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from daily import channel as c, redub_sources as sources
-from studio import typecast_api as tc
+from studio import narrator, typecast_api as tc
 
 PRIVATE=ROOT.parent/'redub'
-VOICE='tc_677f2ac4934cbfb52bee8a9c'
+VOICE=narrator.VOICE
 SNAPSHOT='501434fce66f0c05d9ad3e40abdee982f3388c8cbe89d40f577b536d727f19ad'
 
 
@@ -69,16 +69,17 @@ def run(execute):
         order=[r['key'] for r,_ in rows]
         if dest.exists():
             c.check(c.read(dest/'order')==order,'Different recording request for same date')
+            c.check((dest/'profile').is_file() and (dest/'profile').read_text()==narrator.REVISION,
+                    'Existing recording profile differs. Do not resynthesize.')
         else:
             dest.mkdir(mode=0o700)
             (dest/'order').write_text(json.dumps(order))
-        records=tc.synthesize_batch([text for _,text in rows],PRIVATE/'voice-cache',
+            (dest/'profile').write_text(narrator.REVISION)
+        records=tc.synthesize_batch([text for _,text in rows],PRIVATE/narrator.CACHE_NAME,
                                      voice_id=VOICE,max_credits=1050)
         for (row,text),rec in zip(rows,records,strict=True):
             take=dest/(row['topic']+'.json')
-            wav=rec['wav']
-            data=dict(rec,wav=str(wav),source=row['key'],sha256=hashlib.sha256(wav.read_bytes()).hexdigest(),
-                      speechHash=hashlib.sha256(json.dumps(text,ensure_ascii=False).encode()).hexdigest())
+            data=dict(narrator.recorded_take(rec,text),source=row['key'])
             if take.exists():
                 c.check(c.read(take)['sha256']==data['sha256'],'Existing audio differs')
             else:

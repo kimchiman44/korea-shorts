@@ -18,7 +18,9 @@ from urllib.error import HTTPError
 from pathlib import Path
 from urllib.parse import urlencode
 
-MODEL = 'ssfm-v30'
+from . import narrator
+
+MODEL = narrator.MODEL
 RESERVE = 1000
 MAX_RESPONSE = 24 * 1024 * 1024
 
@@ -76,27 +78,18 @@ def remaining():
 
 
 def choose_voice(preferred=None):
-    """Choose a stock female narrator. Never send script content for discovery."""
-    voices = _api('/v3/voices?' + urlencode(dict(model=MODEL, gender='female', voice_type='original')))
+    """Only the auditioned adult male stock voice. Never substitute a clone or a recommendation."""
+    _check(preferred in (None, narrator.VOICE, narrator.PROFILE['preset']), 'Unapproved narrator')
+    voices = _api('/v3/voices?' + urlencode(dict(model=MODEL, gender='male', voice_type='original')))
     _check(isinstance(voices, list), 'Typecast voice catalog unavailable')
-    eligible = {}
-    for v in voices:
-        if (isinstance(v, dict) and v.get('voice_type') == 'original'
-                and v.get('gender') == 'female' and v.get('age') in ('young_adult', 'middle_age')
-                and re.fullmatch(r'tc_[a-zA-Z0-9_-]{8,64}', str(v.get('voice_id')))
-                and any(m.get('version') == MODEL for m in (v.get('models') or []) if isinstance(m, dict))):
-            eligible[v['voice_id']] = (v.get('voice_name') or {}).get('kor')
-    if preferred is not None:
-        matches = [key for key, name in eligible.items() if preferred in (key, name)]
-        _check(len(matches) == 1, 'Requested stock voice unavailable or ambiguous')
-        return matches[0]
-    params = dict(query='자연스럽고 따뜻한 한국어 여성 다큐멘터리 내레이션, 차분한 중저음과 또렷한 발음', count=10)
-    ranked = _api('/v1/voices/recommendations?' + urlencode(params))
-    _check(isinstance(ranked, list), 'Voice recommendations unavailable')
-    for candidate in ranked:
-        if isinstance(candidate, dict) and candidate.get('voice_id') in eligible:
-            return candidate['voice_id']
-    raise TypecastError('No matching stock female narrator')
+    matches = [v for v in voices if isinstance(v, dict) and v.get('voice_id') == narrator.VOICE]
+    _check(len(matches) == 1, 'Selected narrator unavailable or ambiguous')
+    v = matches[0]
+    _check(v.get('voice_type') == 'original' and v.get('gender') == 'male'
+           and v.get('age') == 'middle_age' and (v.get('voice_name') or {}).get('kor') == narrator.PROFILE['preset']
+           and any(m.get('version') == MODEL for m in v.get('models', []) if isinstance(m, dict)),
+           'Voice or model changed')
+    return narrator.VOICE
 
 
 def _text(spoken):
@@ -190,7 +183,8 @@ def _job(folder, body, spoken, *, new):
         record = dict(sha256=hashlib.sha256(raw).hexdigest(), characters=response['characters'], duration=duration)
         _save(metadata, json.dumps(record, ensure_ascii=False).encode())
         charged = estimate(spoken)
-    return dict(wav=wav, timings=timings, duration=duration, voice_id=body['voice_id'], credits=charged)
+    return dict(wav=wav, timings=timings, duration=duration, voice_id=body['voice_id'],
+                profile=narrator.REVISION, credits=charged)
 
 
 def synthesize_batch(scripts, cache, *, voice_id=None, max_credits):
@@ -215,9 +209,7 @@ def synthesize_batch(scripts, cache, *, voice_id=None, max_credits):
         work = []
         needed = {}
         for lines, cost in zip(scripts, costs):
-            body = dict(model=MODEL, language='kor', voice_id=voice, text=_text(lines),
-                        output=dict(audio_format='wav', target_lufs=-18),
-                        prompt=dict(emotion_type='smart'))
+            body = narrator.request(_text(lines))
             folder = cache / hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
             if not folder.exists():
                 needed[folder] = cost

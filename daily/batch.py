@@ -87,7 +87,7 @@ def history_candidates(category,when,topics):
     for row in candidates(when):
         if ('nature' if row['ccbaKdcd'] in ('15','16') else 'history')==category:yield row
 
-def produce(i,task,topics,titles,lenses,seen,booked,profile=None):
+def produce(i,task,topics,titles,lenses,seen,booked,profile=None,*,drafts=None):
     folder=WORK/str(i)
     if folder.exists():raise RuntimeError('Dirty working directory')
     pending=WORK/f'review-{i}'
@@ -135,12 +135,10 @@ def produce(i,task,topics,titles,lenses,seen,booked,profile=None):
                         title=fingerprint(ep['title'])
                 if title in titles:raise Skip('existing title')
                 print('Producing',category,ep['topic'],flush=True)
-                make(pending,ep,assets,task['variant'])
-                item,_,_=validate(pending)
-                if item['category']!=category:raise Skip('wrong section')
-                if ep.get('editorial'):
-                    write(pending/'editorial.json',ep['editorial'])
-                pending.rename(folder)
+                if drafts is not None:
+                    drafts.append(draft(i,task,ep,assets,category))
+                else:
+                    deliver(folder,pending,ep,assets,task,category)
                 topics.add(topic);titles.add(title);lenses.add(ep['angle'])
                 booked[slot]=category
                 print('Accepted',category,slot,flush=True)
@@ -159,7 +157,45 @@ def produce(i,task,topics,titles,lenses,seen,booked,profile=None):
     print('Screened out',dict(rejections),flush=True)
     raise Skip('No qualified film. Do not publish.')
 
-def main():
+def draft(i,task,ep,assets,category):
+    """Freeze the winning script and its source-checked media before recording."""
+    validate_episode(ep)
+    if len({a['sha1'] for a in assets}) < 7 or any(
+            x.get('status')!='matched' or not x.get('terms') for x in ep['sources']):
+        raise Skip('Unverified draft')
+    return dict(index=i,task=task,episode=ep,assets=assets,category=category)
+
+
+def deliver(folder,pending,ep,assets,task,category):
+    make(pending,ep,assets,task['variant'])
+    item,_,_=validate(pending)
+    if item['category']!=category:raise Skip('wrong section')
+    if ep.get('editorial'):
+        write(pending/'editorial.json',ep['editorial'])
+    pending.rename(folder)
+
+
+def finish():
+    tasks=read(WORK/'plan.json')['tasks']
+    passed=0
+    for row in read(WORK/'drafts.json'):
+        i=row['index']
+        ep=row['episode']
+        if tasks[i]!=row['task']:raise RuntimeError('Plan changed after narration')
+        for key in ('graphics','labels','bars'):
+            if key in ep:
+                ep[key]={int(k):v for k,v in ep[key].items()}
+        try:
+            deliver(WORK/str(i),WORK/f'review-{i}',ep,row['assets'],tasks[i],row['category'])
+            passed+=1
+        except (Skip,ValueError):
+            (WORK/f'held-{i}').write_text('held',encoding='utf8')
+            print('::warning::Narrated film failed review. No substitute or second recording.')
+    if not passed:raise Skip('No qualified film. Do not publish.')
+
+
+def main(*,prepare_only=False):
+    drafts=[] if prepare_only else None
     plan=read(WORK/'plan.json')
     topics=set(plan['topics']);titles=set(plan['titles'])
     lenses=set(plan.get('angles',[]));seen=set()
@@ -186,15 +222,28 @@ def main():
                 if is_tribute(slot) or fingerprint(rail.TITLE) in titles or any(
                         d[:10]==slot[:10] and cat=='industry' for d,cat in booked.items()):
                     raise Skip('Requested slot unavailable')
-                item=rail.delivery(WORK/str(i),plan)
+                if prepare_only:
+                    ep,photos=rail.selected(plan)
+                    drafts.append(draft(i,task,ep,photos,'industry'))
+                    item=ep
+                else:
+                    item=rail.delivery(WORK/str(i),plan)
                 booked[slot]='industry'
                 titles.add(fingerprint(rail.TITLE))
                 lenses.add(item['angle'])
             else:
-                produce(i,task,topics,titles,lenses,seen,booked,profile)
+                produce(i,task,topics,titles,lenses,seen,booked,profile,drafts=drafts)
             passed+=1
         except Skip:
             (WORK/f'held-{i}').write_text('held',encoding='utf8')
     if not passed:raise Skip('No qualified film. Do not publish.')
 
-if __name__=='__main__':main()
+    if prepare_only:write(WORK/'drafts.json',drafts)
+
+
+if __name__=='__main__':
+    import sys
+    if sys.argv[1:]==['prepare']:main(prepare_only=True)
+    elif sys.argv[1:]==['finish']:finish()
+    elif not sys.argv[1:]:main()
+    else:raise SystemExit('Unexpected batch command')

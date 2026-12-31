@@ -88,14 +88,11 @@ def original_only(videos,source,roster):
 
 def reviewed(folder,source):
     item,meta,mp4=c.validate(folder)
-    voice=c.read(folder/'sources.json')['voice']
+    # c.validate checks the channel voice profile and disclosure before either upload path.
     receipt=c.read(folder/'redub.json')
     c.check(receipt['source']==source['key'] and receipt['kind'] in ('static','revalidated')
             and c.fingerprint(meta['title'])==source['title'] and c.fingerprint(item['topic'])==source['topic'],
             'Reviewed subject mismatch')
-    c.check(voice['provider']=='Typecast' and voice['preset']=='미소' and voice['synthetic'] is True
-            and voice['voice_id']=='tc_677f2ac4934cbfb52bee8a9c' and 'Typecast 미소' in meta['description'],
-            'Missing Typecast voice')
     return item,meta,mp4
 
 

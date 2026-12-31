@@ -1,6 +1,6 @@
 # 한국의 발견 쇼츠 제작 피드백
 
-운영은 기존 `daily.yml` 하나로 이어진다. Codex 없이도 GitHub 호스팅 러너에서 분석과 편집이 돌아간다. 코드 점검은 예약을 실행하지 않는다. 실제 공개 시각, 하루 세 건 한도, 17시 30분 헌정편, 중복 방지, 출처·라이선스·F1·영상 검수와 NAS 운영은 종전 기준을 따른다.
+운영은 기존 `daily.yml` 하나로 이어진다. Codex 없이도 GitHub 호스팅 러너에서 분석과 편집이 돌아간다. 코드 점검은 예약을 실행하지 않는다. 실제 공개 시각, 하루 세 건 한도, 17시 30분 헌정편, 중복 방지, 출처·라이선스·재준 내레이션·영상 검수와 NAS 운영은 종전 기준을 따른다.
 
 ## 무엇을 설치했나
 
@@ -18,7 +18,7 @@
 | [yt-package](../.agents/skills/yt-package/SKILL.md) | title.py로 제목과 두 줄 표지의 중복·잘림·과장 검사 | 조합 비교와 검수용 thumbnail.jpg 생성 |
 | [yt-retention](../.agents/skills/yt-retention/SKILL.md) | retention.py로 첫 3초와 중간 급락 구간 탐색 | 구간별 시청 비율을 길이에 맞춰 비교하고 구도 조정 |
 | [yt-audit](../.agents/skills/yt-audit/SKILL.md) | 조회수, 평균 시청 비율, 구독 순증과 조회 천 회당 신규 구독자 진단 | 채널 집계, 분야별 표본 수와 중앙값, 편집 제안 |
-| [yt-edit](../.agents/skills/yt-edit/SKILL.md) | deadair.py로 음성 공백·반복·군말 표시 | 실제 F1 발화 시점으로 검토 표시만 남김 |
+| [yt-edit](../.agents/skills/yt-edit/SKILL.md) | deadair.py로 음성 공백·반복·군말 표시 | 실제 재준 발화 시점으로 검토 표시만 남김 |
 | [yt-chapters](../.agents/skills/yt-chapters/SKILL.md) | chapters.py로 타임스탬프와 최소 길이 점검 | 필요할 때 긴 원본에 수동 실행 |
 | [yt-shorts](../.agents/skills/yt-shorts/SKILL.md) | 편집 권한이 있는 장편에서 독립적인 이야기 발굴 | 원본 권리 확인 후 기획 초안만 |
 | [yt-seo](../.agents/skills/yt-seo/SKILL.md) | 검색 의도, 제목, 설명, 출처와 고지 대조 | 수동 검토, 기존 게시물 수정 없음 |

@@ -4,6 +4,7 @@ from pathlib import Path
 from .base import ROOT, MODEL, REV, catalog, validate, verify, read, write, require, now, normalize
 from .commons import discover, verify_media
 from .voice import narrate
+from . import narrator as channel_voice
 from .score import mix
 from .edit import render
 from .quality import audit
@@ -80,14 +81,9 @@ def storyboard(ep,scenes,media):
             s['drift']*=.72
         if slug=='12' and '1973' in s['text']:s.update(display='1973–1978년')
 
-TYPECAST_MISO = 'tc_677f2ac4934cbfb52bee8a9c'
-TYPECAST_LICENSE = 'https://typecast.ai/kr/pricing/api/'
-
-
 def package(folder,ep,scenes,assets,facts,voice):
-    if voice == TYPECAST_MISO:
-        narrator=dict(provider="Typecast",preset="미소",voice_id=voice,synthetic=True,
-                      license=TYPECAST_LICENSE)
+    if voice == channel_voice.VOICE:
+        narrator=channel_voice.PROFILE
     else:
         require(voice in ('F1','F2'), "Unrecognized narrator")
         narrator=dict(provider="Supertonic 3",preset=voice,synthetic=True,

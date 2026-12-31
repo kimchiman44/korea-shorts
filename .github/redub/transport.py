@@ -39,6 +39,10 @@ def pack(folder):
         raw=Path(r['wav']).read_bytes()
         check(hashlib.sha256(raw).hexdigest()==r['sha256'])
         take={k:r[k] for k in ('source','speechHash','sha256','timings','voice_id')}
+        # Old receipts must still pack byte-for-byte for an archive check.
+        if 'profile' in r:
+            check(re.fullmatch('[0-9a-f]{64}',r['profile']))
+            take['profile']=r['profile']
         take['audio']=base64.b64encode(raw).decode()
         takes.append(take)
     check(1<=len(takes)<=3 and len({t['source'] for t in takes})==len(takes))

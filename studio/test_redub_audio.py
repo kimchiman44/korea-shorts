@@ -13,6 +13,7 @@ import soundfile as sf
 from scipy import signal
 
 from .base import FPS, SR
+from . import narrator
 from .quality import _audio, _captions
 from .redub_audio import sync
 from .score import mix
@@ -105,16 +106,16 @@ class RedubAudioTests(unittest.TestCase):
 
     def take(self):
         speech = json.dumps([b[1] for b in self.ep["beats"]], ensure_ascii=False).encode()
-        return dict(wav=self.source, timings=self.cues, voice_id="tc_677f2ac4934cbfb52bee8a9c",
+        return dict(wav=self.source, timings=self.cues, voice_id=narrator.VOICE, profile=narrator.REVISION,
                     speechHash=hashlib.sha256(speech).hexdigest(),
                     sha256=hashlib.sha256(self.source.read_bytes()).hexdigest())
 
     def test_wrong_narrator_script_or_audio_never_calls_f1(self):
         from daily import film
         take = self.take()
-        with patch.object(film, "narrate", side_effect=AssertionError), \
+        with patch("studio.voice.narrate", side_effect=AssertionError), \
              patch.object(film, "install_fonts", side_effect=AssertionError):
-            for bad in [{}, {"voice_id": "F1"}, {"sha256": "0"*64},
+            for bad in [{}, {"voice_id": "F1"}, {"profile": "old"}, {"voice_id":"tc_677f2ac4934cbfb52bee8a9c"}, {"sha256": "0"*64},
                         {"speechHash": "0"*64}, {"timings": self.cues[:-1]}]:
                 with self.assertRaises(ValueError):
                     film.make(self.folder, self.ep, [], "story", take={**take, **bad} if bad else {})
@@ -133,7 +134,7 @@ class RedubAudioTests(unittest.TestCase):
             for scene in scenes:
                 scene["media"] = "test"
 
-        with patch.object(film, "narrate", side_effect=AssertionError), \
+        with patch("studio.voice.narrate", side_effect=AssertionError), \
              patch.object(film, "cut", side_effect=cut_stub), \
              patch.object(film, "install_fonts"), patch.object(film, "mix", side_effect=mix_stub), \
              patch.object(film.edit, "render", side_effect=render_stub), \
@@ -150,26 +151,37 @@ class RedubAudioTests(unittest.TestCase):
                         film.make(folder, self.ep, [], "story", take=self.take())
                 self.assertEqual((folder / "delivery.json").exists(), i == 3)
             voice = read(folder / "sources.json")["voice"]
-            self.assertEqual((voice["provider"], voice["preset"]), ("Typecast", "미소"))
+            self.assertEqual((voice["provider"], voice["preset"]), ("Typecast", "재준"))
             self.assertTrue(voice["synthetic"])
             self.assertEqual(voice["license"], "https://typecast.ai/kr/pricing/api/")
-            self.assertIn("Typecast 미소", read(folder / "upload.json")["description"])
+            self.assertIn("Typecast 재준", read(folder / "upload.json")["description"])
             self.assertTrue(self.source.exists())
 
-    def test_f1_selection_and_credits_unchanged_without_take(self):
-        from daily import film
-        from studio.base import read, write
-        self.ep.update(topic="철길", style="industry", title="철길", tags=["철도"],
-                       sources=[], id="90_k1234567890123")
-        self.folder.mkdir()
-        write(self.folder / "audio.json", dict(cleared_audio=[]))
-        with patch.object(film, "narrate", return_value=[dict(end=30., media="test")]) as original:
-            scenes = film._narrate_f1(self.folder, self.ep, "story")
-            original.assert_called_once_with(self.ep, self.folder, "F1")
-            film.package(self.folder, self.ep, scenes, [], [], "F1")
-        voice = read(self.folder / "sources.json")["voice"]
-        self.assertEqual((voice["provider"], voice["preset"]), ("Supertonic 3", "F1"))
-        self.assertIn("Supertonic 3 F1", read(self.folder / "upload.json")["description"])
+    def test_missing_automatic_audio_is_held_instead_of_falling_back(self):
+        from daily import film, channel
+        with patch.object(channel, "WORK", self.folder), patch("studio.voice.narrate", side_effect=AssertionError):
+            with self.assertRaises(film.Skip):
+                film.make(self.folder, self.ep, [], "story")
+            self.assertFalse((self.folder / "delivery.json").exists())
+
+    def test_regular_and_tribute_require_same_script_profile_and_digest(self):
+        from daily import film, channel
+        from studio.base import write
+        take = self.take()
+        audio = self.folder / "audio"
+        audio.mkdir(parents=True)
+        path = audio / (take['speechHash'] + ".json")
+        path.with_suffix('.wav').write_bytes(take.pop('wav').read_bytes())
+        write(path, take)
+        with patch.object(channel, "WORK", self.folder), patch.object(film, 'install_fonts'):
+            for category in ('technology', 'tribute'):
+                ep = dict(self.ep, category=category)
+                staged = film._staged_take(ep)
+                self.assertEqual(staged['profile'], narrator.REVISION)
+                scenes = film._redub(self.folder / category, ep, staged)
+                self.assertEqual(len(scenes), len(ep['beats']))
+            with self.assertRaises(film.Skip):
+                film._staged_take(dict(self.ep, beats=self.ep['beats'][:-1]))
 
     def test_excessive_speedup_rejected(self):
         self.make_audio(length=4.1)
