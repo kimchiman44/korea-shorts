@@ -15,8 +15,9 @@
    "reservedAt": "2026-12-31T20:41:28.177122+09:00",
    "sha256": "abf1d758c0d7216791903db0b357df1110996c8cb30d463c016c51add7c6f67e",
    "slot": "2027-01-01T12:30:00+09:00",
-   "state": "pending",
-   "topic": "0ac627c8cdeac727a9f0f9cd"
+   "state": "confirmed",
+   "topic": "0ac627c8cdeac727a9f0f9cd",
+   "video": "8e64a8c2cb50203c40f900cc33d727f8838fa85e529d8d0e919cb73d89cd5d61"
   }
  },
  "snapshot": "501434fce66f0c05d9ad3e40abdee982f3388c8cbe89d40f577b536d727f19ad",
