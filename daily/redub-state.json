@@ -22,12 +22,12 @@
   },
   "d25efc3ef0f42e6e816aa489674c95aa94d4cc2b6dfa73283ce22023e58f16e2": {
    "category": "food",
-   "reservedAt": "2026-12-31T20:41:28.177122+09:00",
-   "sha256": "abf1d758c0d7216791903db0b357df1110996c8cb30d463c016c51add7c6f67e",
+   "phase": "sending",
+   "reservedAt": "2027-01-01T00:21:07.745503+09:00",
+   "sha256": "0d440801eb9b1039ca956b9353c262ad7f030830b36b812c92208d92d1565b13",
    "slot": "2027-01-01T12:30:00+09:00",
-   "state": "confirmed",
-   "topic": "0ac627c8cdeac727a9f0f9cd",
-   "video": "8e64a8c2cb50203c40f900cc33d727f8838fa85e529d8d0e919cb73d89cd5d61"
+   "state": "pending",
+   "topic": "0ac627c8cdeac727a9f0f9cd"
   }
  },
  "snapshot": "501434fce66f0c05d9ad3e40abdee982f3388c8cbe89d40f577b536d727f19ad",
@@ -40,6 +40,15 @@
    "state": "confirmed",
    "topic": "6cd1135e6b3a41d0d4f0c1ac",
    "video": "12f2198c06b1a486c2c8baec1d57d988e15668501b06e4579fc82589eabbe54d"
+  },
+  "d25efc3ef0f42e6e816aa489674c95aa94d4cc2b6dfa73283ce22023e58f16e2": {
+   "category": "food",
+   "reservedAt": "2026-12-31T20:41:28.177122+09:00",
+   "sha256": "abf1d758c0d7216791903db0b357df1110996c8cb30d463c016c51add7c6f67e",
+   "slot": "2027-01-01T12:30:00+09:00",
+   "state": "confirmed",
+   "topic": "0ac627c8cdeac727a9f0f9cd",
+   "video": "8e64a8c2cb50203c40f900cc33d727f8838fa85e529d8d0e919cb73d89cd5d61"
   }
  },
  "version": 1
