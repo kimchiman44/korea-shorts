@@ -21,6 +21,14 @@
    "video": "fee162614950acbee3419830a96117f46c1067bfa1d03efe40a26b660f1eaf84",
    "voice": "\uc7ac\uc900"
   },
+  "9d67c52688ae6bf65ce516d1e8ada38f21d876f8f9c503a423dea60e64293872": {
+   "category": "history",
+   "reservedAt": "2027-01-02T04:00:07.354402+09:00",
+   "sha256": "07d164ff5a7d229b83463be96c099a9e7e5f219e0220c1de00b9daefaeaadfd9",
+   "slot": "2027-01-02T10:00:00+09:00",
+   "state": "pending",
+   "topic": "650ea87c1087a538f12a9c6a"
+  },
   "d25efc3ef0f42e6e816aa489674c95aa94d4cc2b6dfa73283ce22023e58f16e2": {
    "category": "food",
    "reservedAt": "2027-01-01T00:21:07.745503+09:00",
