@@ -35,8 +35,9 @@
    "reservedAt": "2027-01-02T04:00:45.823080+09:00",
    "sha256": "9f83fce6047816564a2b9241b93647cf25f0de95df6432190f22c83085cc8555",
    "slot": "2027-01-02T12:30:00+09:00",
-   "state": "pending",
-   "topic": "56f94bdc3764f4bdaf19b4b9"
+   "state": "confirmed",
+   "topic": "56f94bdc3764f4bdaf19b4b9",
+   "video": "99d424f65fe8f458fb6b19e1d5b7598474a8e8112d4071d6578fbbae5473a22f"
   },
   "d25efc3ef0f42e6e816aa489674c95aa94d4cc2b6dfa73283ce22023e58f16e2": {
    "category": "food",
