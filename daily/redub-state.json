@@ -30,6 +30,14 @@
    "topic": "650ea87c1087a538f12a9c6a",
    "video": "4a944505678cb8c5ac1595d85e4acab38d9abd9484cd7d79eed2e935f568a3b1"
   },
+  "b825aa1f299cadac175db6085a808081dddab9f388cba8ab1ce2d65bae643346": {
+   "category": "industry",
+   "reservedAt": "2027-01-02T04:00:45.823080+09:00",
+   "sha256": "9f83fce6047816564a2b9241b93647cf25f0de95df6432190f22c83085cc8555",
+   "slot": "2027-01-02T12:30:00+09:00",
+   "state": "pending",
+   "topic": "56f94bdc3764f4bdaf19b4b9"
+  },
   "d25efc3ef0f42e6e816aa489674c95aa94d4cc2b6dfa73283ce22023e58f16e2": {
    "category": "food",
    "reservedAt": "2027-01-01T00:21:07.745503+09:00",
