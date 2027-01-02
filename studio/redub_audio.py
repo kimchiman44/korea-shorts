@@ -148,6 +148,49 @@ def _newsroom(samples, cues, beats):
     return samples, cues, rates
 
 
+MIN_TEMPO = .92
+
+
+def _extend_quiet_gaps(samples, cues, target):
+    """Recover small timing deficits without cutting words, breaths or the hook."""
+    # Leave a millisecond of margin for sample rounding. Do not pad either end.
+    need = math.ceil((target * MIN_TEMPO + .001) * SR) - len(samples)
+    if need <= 0:
+        return samples, cues
+    energy = _rms(samples)
+    gaps = []
+    for i in range(1, len(cues)):
+        end, start = cues[i-1, 1], cues[i, 0]
+        # A single sentence break can grow by at most 120ms. Even after
+        # retiming, a break we extend will still be shorter than 600ms.
+        room = math.floor(min(.12, .55 - (start - end)) * SR)
+        a, b = math.ceil(end * SR / HOP), math.floor(start * SR / HOP)
+        if room <= 0 or b - a < 6:
+            continue
+        edges = np.flatnonzero(np.diff(np.r_[False, energy[a:b] < .0015, False])).reshape(-1, 2)
+        if len(edges):
+            u, v = max(edges, key=lambda pair: pair[1] - pair[0])
+            if v - u >= 6:
+                gaps.append((room, i, (2*a + u + v) * HOP // 2))
+    require(sum(g[0] for g in gaps) >= need, "Review duration before retiming")
+    # Distribute only the deficit. Allocate constrained gaps first, then
+    # insert from right to left so the measured positions stay valid.
+    edits = []
+    for j, (room, i, pos) in enumerate(sorted(gaps)):
+        n = min(room, math.ceil(need / (len(gaps) - j)))
+        if n:
+            edits.append((pos, i, n))
+            need -= n
+    fade = np.linspace(1., 0., HOP // 4)
+    cues = cues.copy()
+    for pos, i, n in sorted(edits, reverse=True):
+        samples = np.concatenate((samples[:pos-len(fade)], samples[pos-len(fade):pos] * fade,
+                                  np.zeros(n), samples[pos:pos+len(fade)] * fade[::-1],
+                                  samples[pos+len(fade):]))
+        cues[i:] += n / SR
+    return samples, cues
+
+
 def _fit(samples, cues):
     """Change tempo only near the duration limits, without changing pitch."""
     low, high = max(25, 1.5 * len(cues)), min(60, 3 * len(cues))
@@ -156,8 +199,11 @@ def _fit(samples, cues):
     if not low <= seconds <= high:
         require(low < high, "Scene count incompatible with delivery duration")
         target = min(high - .15, max(low + .15, seconds))
+        if seconds < MIN_TEMPO * target:
+            samples, cues = _extend_quiet_gaps(samples, cues, target)
+            seconds = len(samples) / SR
         rate = seconds / target
-        require(.92 <= rate <= 1.18, "Review duration before retiming")
+        require(MIN_TEMPO <= rate <= 1.18, "Review duration before retiming")
         # atempo acts once on the full reading. No word-level splices or repitching.
         samples = _tempo(samples, rate)
         speed = seconds * SR / len(samples)

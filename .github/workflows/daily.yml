@@ -81,7 +81,9 @@ jobs:
           python -I .github/redub/channel_review.py check
       - name: Test cancellation safeguards and daily reissue limits
         if: github.event_name == 'push'
-        run: python -I .github/redub/test_review.py
+        run: |
+          python -I .github/redub/test_review.py
+          /usr/bin/python3 -IB ops/test_render_day.py
       - name: Check originals and allocate from today's remaining budget
         id: review
         if: github.event_name != 'push' && env.PUBLISH == 'true' && github.run_attempt == 1 && hashFiles('daily/redub.hold') != ''
@@ -99,6 +101,12 @@ jobs:
       - name: Verify the replacement archive without publishing
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-redub]')
         run: python -I .github/redub/publish.py validate
+      - name: Check requested release day against the live inventory without publishing
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-redub]')
+        env:
+          YOUTUBE_OAUTH: ${{ secrets.YOUTUBE_OAUTH }}
+          GH_STATE: ${{ github.token }}
+        run: python -I .github/redub/publish.py preview
       - name: Recheck ownership and confirm each approved reissue
         if: steps.review.outputs.artifact && github.event_name != 'push' && env.PUBLISH == 'true'
         env:

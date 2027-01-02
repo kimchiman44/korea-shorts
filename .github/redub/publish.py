@@ -34,7 +34,9 @@ def current():
 def store(sha,state):
     raw=json.dumps(state,sort_keys=True,indent=1).encode()+b'\n'
     reply=c.request(STATE,'PUT',token=os.environ['GH_STATE'],label='Save reissue ledger',
-        body=dict(branch='main',sha=sha,message='Checkpoint narration replacement [skip ci]',
+        # daily.yml filters out ledger-only pushes. The next review tag must
+        # still be able to run on the exact commit at the tip of main.
+        body=dict(branch='main',sha=sha,message='Checkpoint narration replacement',
                   content=base64.b64encode(raw).decode()))
     return reply['content']['sha']
 
@@ -50,7 +52,15 @@ def quota(state,legacy,at):
                    and c.parse(row['reservedAt']).date()==at.date()))
 
 
-def slot(videos,state,at):
+def requested_day(config):
+    if 'publishOn' not in config:
+        return None
+    day=dt.date.fromisoformat(config['publishOn'])
+    c.check(day.isoformat()==config['publishOn'],'Expected KST publication date')
+    return day
+
+
+def slot(videos,state,at,day=None):
     occupied=[]
     for video in videos.values():
         status=video['status']
@@ -63,6 +73,8 @@ def slot(videos,state,at):
         if booked not in occupied:
             occupied.append(booked)
     for date in (at.date(),at.date()+dt.timedelta(days=1)):
+        if day is not None and date!=day:
+            continue
         if sum(s.date()==date for s in occupied)>=3:
             continue
         for clock in SLOTS:
@@ -119,7 +131,7 @@ def unpack(bundle,folder,config,roster):
         reviewed(folder/key,roster[key])
 
 
-def submit(token,source,roster):
+def submit(token,source,roster,day=None):
     key=source['key']
     item,meta,path=reviewed(DIRECTORY/key,source)
     sha,state=current()
@@ -135,7 +147,7 @@ def submit(token,source,roster):
     videos=r.inventory(token)
     original_only(videos,source,roster)
     at=now()
-    target=slot(videos,state,at)
+    target=slot(videos,state,at,day)
     c.check(target and quota(state,legacy,at)>0,'No safe time available')
     category=item['category']
     c.check(category!='tribute','Unexpected tribute')
@@ -186,15 +198,52 @@ def gate():
     if not config or not set(config['originals'])-state['jobs'].keys():
         print('::notice title=Redub::No new reviewed deliveries waiting.')
         return
+    day=requested_day(config)
+    if day is not None:
+        today=now().date()
+        c.check(day>=today,'Requested release day passed. No rollover.')
+        if day>today+dt.timedelta(days=1):
+            return
     c.check(type(config['artifact']) is int and config['artifact']>0,'Bad artifact')
     with open(os.environ['GITHUB_OUTPUT'],'a') as out:
         print('artifact='+str(config['artifact']),file=out)
+
+
+def preview(config,roster):
+    """Check the owner's current inventory. No cancellation, upload or ledger write."""
+    day=requested_day(config)
+    if day is None:
+        return
+    _,state=current()
+    _,legacy=c.ledger()
+    c.check(state['clearedAt'] and all(row['state']=='confirmed' for row in state['jobs'].values()),
+            'Unconfirmed reservation or original schedules')
+    at=now()
+    c.check(at.date()<=day<=at.date()+dt.timedelta(days=1),'Release date outside scheduling window')
+    videos=r.inventory(c.auth())
+    print('::notice title=Redub::Remaining attempts today '+str(quota(state,legacy,at)))
+    # Forecast only. Every upload checks the real clock, both ledgers and
+    # the complete inventory again under the production concurrency group.
+    simulated=dict(state,jobs=dict(state['jobs']))
+    for key in config['originals']:
+        if key in simulated['jobs']:
+            c.check(c.parse(simulated['jobs'][key]['slot']).date()==day,'Unexpected existing slot')
+            continue
+        original_only(videos,roster[key],roster)
+        target=slot(videos,simulated,at,day)
+        c.check(target,'No safe slot for requested date')
+        simulated['jobs'][key]=dict(slot=target)
+        print('::notice title=Redub::Available KST slot (preview only) '+target)
 
 
 def main():
     c.check(os.environ.get('GITHUB_REPOSITORY')==c.REPO and c.redubbing()
             and os.environ.get('GITHUB_REF')=='refs/heads/main','Main and active hold required')
     op=sys.argv[1:]
+    if op==['preview']:
+        c.check(os.environ.get('GITHUB_EVENT_NAME')=='push' and os.environ.get('PUBLISH')=='false',
+                'Read-only preview requires a non-publishing push')
+        return preview(c.read(r.root/'daily/redub-ready.json'),r.roster())
     if op!=['validate']:
         c.check(os.environ.get('GITHUB_EVENT_NAME') in ('schedule','workflow_dispatch')
                 and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.environ.get('PUBLISH')=='true',
@@ -204,11 +253,12 @@ def main():
     c.check(op in (['validate'],['send']),'Unknown command')
     roster=r.roster()
     config=c.read(r.root/'daily/redub-ready.json')
+    day=requested_day(config)
     unpack(c.WORK/'review.zip',DIRECTORY,config,roster)
     print('::notice title=Redub::All included deliveries verified against QA and original records.')
     if op==['send']:
         for key in config['originals']:
-            submit(c.auth(),roster[key],roster)
+            submit(c.auth(),roster[key],roster,day)
 
 
 if __name__=='__main__':

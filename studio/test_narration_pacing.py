@@ -12,7 +12,7 @@ import soundfile as sf
 
 from .base import FPS, SR
 from .quality import _audio, _captions
-from .redub_audio import _newsroom, _presence, sync
+from .redub_audio import _extend_quiet_gaps, _fit, _newsroom, _presence, sync
 from .score import mix
 
 
@@ -88,6 +88,38 @@ class NewsroomTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing speech"):
             self.render(mute=2)
         self.assertFalse(self.folder.exists())
+
+    def test_short_take_uses_only_quiet_interiors_and_keeps_word_samples(self):
+        x = np.zeros(4*SR)
+        cues = np.array([[0., .85], [1.25, 1.8], [2.12, 2.8], [3.22, 4.]])
+        for a, b in cues:
+            x[round(a*SR):round(b*SR)] = .18
+        x[round(1.8*SR):round(2.12*SR)] = .01  # audible breath, not a gap
+        y, fixed = _extend_quiet_gaps(x, cues, 4.5)
+        self.assertAlmostEqual(len(y)/SR, 4.5*.92+.001, places=4)
+        np.testing.assert_allclose(fixed[:, 1]-fixed[:, 0], cues[:, 1]-cues[:, 0])
+        self.assertAlmostEqual(fixed[2, 0]-fixed[1, 1], .32)
+        self.assertEqual(fixed[0, 0], 0.)
+        np.testing.assert_array_equal(x[x!=0], y[y!=0])
+        self.assertLessEqual(max(fixed[1:,0]-fixed[:-1,1]), .55)
+        with self.assertRaisesRegex(ValueError, 'duration'):
+            _extend_quiet_gaps(x, cues, 5.)
+        with self.assertRaisesRegex(ValueError, 'duration'):
+            _extend_quiet_gaps(np.ones_like(x), cues, 4.5)
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'requires ffmpeg')
+    def test_two_short_recording_lengths_pass_without_relaxing_limits(self):
+        for seconds, count in ((25.8033, 19), (24.7742, 18)):
+            with self.subTest(count=count):
+                cues = np.array([[i*seconds/count, (i+1)*seconds/count-.25] for i in range(count)])
+                x = np.zeros(round(SR * seconds))
+                for a,b in cues:
+                    x[round(SR*a):round(SR*b)] = .1
+                y, marks, speed = _fit(x,cues)
+                self.assertGreaterEqual(len(y)/SR, count*1.5)
+                self.assertLessEqual(len(y)/SR, count*1.5+.25)
+                self.assertGreaterEqual(speed, .92)
+                self.assertTrue(np.all(marks[1:,0] > marks[:-1,1]))
 
     def test_presence_is_gentle_and_does_not_shift_the_timeline(self):
         gains = {}

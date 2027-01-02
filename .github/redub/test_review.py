@@ -144,6 +144,37 @@ class Reissue(unittest.TestCase):
         current={'video':dict(status=dict(privacyStatus='private',publishAt='2026-12-30T09:00:00+09:00'))}
         self.assertEqual(pub.slot(current,{'jobs':{}},t)[11:16],'12:30')
 
+    def test_requested_date_cannot_roll_forward_or_publish_early(self):
+        tomorrow=self.now.date()+pub.dt.timedelta(days=1)
+        self.assertEqual(pub.requested_day({'publishOn':str(tomorrow)}),tomorrow)
+        self.assertIsNone(pub.requested_day({}))
+        t=self.now.replace(hour=1)
+        self.assertEqual(pub.slot({},self.state,t,tomorrow)[:10],str(tomorrow))
+        self.assertIsNone(pub.slot({},self.state,self.now,self.now.date()))
+        self.assertIsNone(pub.slot({},self.state,t+pub.dt.timedelta(days=2),tomorrow))
+
+    def test_preview_does_not_store_submit_or_cancel(self):
+        self.state['clearedAt']='confirmed'
+        key=self.source['key']
+        with patch.object(pub,'current',return_value=('s',self.state)), \
+             patch.object(pub.c,'ledger',return_value=('l',{})),patch.object(pub.c,'auth',return_value='mock'), \
+             patch.object(pub.r,'inventory',return_value={'before':self.original}), \
+             patch.object(pub,'now',return_value=self.now),patch.object(pub,'submit') as send, \
+             patch.object(pub,'store') as store,patch.object(pub.r,'cancel') as cancel, \
+             patch('builtins.print') as output:
+            pub.preview(dict(originals=[key],publishOn='2026-12-31'),{key:self.source})
+            self.assertIn('2026-12-31T10:00:00+09:00',output.call_args.args[0])
+            self.assertFalse(self.state['jobs'])
+            send.assert_not_called()
+            store.assert_not_called()
+            cancel.assert_not_called()
+
+    def test_checkpoint_allows_next_review_tag_to_run(self):
+        with patch.dict(pub.os.environ,{'GH_STATE':'test'}), \
+             patch.object(pub.c,'request',return_value={'content':{'sha':'new'}}) as request:
+            self.assertEqual(pub.store('old',self.state),'new')
+            self.assertEqual(request.call_args.kwargs['body']['message'],'Checkpoint narration replacement')
+
     def test_only_one_retained_original_may_match(self):
         roster={self.source['key']:self.source}
         videos={'before':self.original}
